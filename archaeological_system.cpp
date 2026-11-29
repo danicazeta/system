@@ -127,13 +127,22 @@ struct ArtifactClassification {
 };
 
 // STRUCTURE FOR ARTIFACT AGE ESTIMATION
-struct AgeEstimation {
-  int artifactID;
-  string historicalPeriod;
-  int startingYear;
-  int endingYear;
+// STRUCTURE FOR A SINGLE HISTORICAL PERIOD ESTIMATE
+struct PeriodAgeEstimate {
+  int periodIndex;
   int minimumAge;
   int maximumAge;
+};
+
+// STRUCTURE FOR GROUPED ARTIFACT AGE ESTIMATION
+struct AgeEstimation {
+  string recordID;
+  bool isRegistered;
+  int artifactID;
+  string artifactName;
+  string artifactDescription;
+  int periodCount;
+  PeriodAgeEstimate periodEstimates[5];
   string referenceBasis;
   string estimationNotes;
 };
@@ -248,6 +257,9 @@ const int MAX_AGE_RECORDS = 500;
 AgeEstimation ageRecords[MAX_AGE_RECORDS];
 int ageCount = 0;
 
+// NEXT UNREGISTERED ARTIFACT ID
+int nextUnregisteredArtifactID = 1;
+
 // CURRENT REFERENCE YEAR
 const int CURRENT_YEAR = 2026;
 
@@ -358,7 +370,7 @@ string suggestClassification(string artifactName, string material,
 
 string confirmClassification(string suggested);
 
-// AGE ESTIMATION AND HISTORICAL PERIOD MANAGEMENT
+// AGE ESTIMATION MANAGEMENT
 void ageEstimationMenu();
 void estimateArtifactAge();
 void viewAgeEstimates();
@@ -366,9 +378,13 @@ void searchAgeEstimate();
 void updateAgeEstimate();
 void deleteAgeEstimate();
 
-int findAgeEstimate(int id);
+int findAgeEstimateByArtifact(int id);
+int findAgeEstimateByID(string id);
 void displayAgeEstimate(int index);
 void calculateAgeRange(int periodChoice, int &minimumAge, int &maximumAge);
+
+void saveAgeEstimates();
+void loadAgeEstimates();
 
 // TEAM MANAGEMENT
 void registerTeamMember();
@@ -1107,6 +1123,7 @@ int main() {
   loadSites();
   loadArtifacts();
   loadClassifications();
+  loadAgeEstimates(); 
 
   login();
 
