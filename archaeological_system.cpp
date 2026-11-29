@@ -676,6 +676,7 @@ string readValidatedDigits(string prompt) {
   }
 }
 
+string cleanBackPrompt(string prompt);
 
 char readBackConfirmation(string prompt) {
   prompt = cleanBackPrompt(prompt);
@@ -1466,8 +1467,8 @@ string readEditableLine(string prompt) {
         input.insert(input.begin() + cursor, static_cast<char>(key));
         cursor++;
       }
-        }
     }
+    
 
     redraw();
   }
@@ -2413,7 +2414,7 @@ int findArtifact(int id) {
 
 void searchArtifact() {
 
-  cout << "\n[NOTICE] Enter 0 to return to the Artifact menu.\n";
+  
 
   int id = readBackInteger("\nEnter Artifact ID to Search:");
 
@@ -3020,7 +3021,7 @@ int findClassification(int id) {
 
 void searchClassification() {
 
-  cout << "\n[NOTICE] Type 0 to return to the Classification Menu.\n";
+  
 
   int id = readBackInteger("\nEnter Artifact ID to Search: ");
 
@@ -3700,8 +3701,7 @@ void viewAgeEstimates() {
 
 // SEARCH AGE ESTIMATE
 void searchAgeEstimate() {
-  cout << "\n[NOTICE] Enter the record ID in ART-001 or UNR-001 format."<< endl;
-  cout << "Type 0 to return to the Age Estimation Menu." << endl;
+ 
 
   string id = readBackText("\nEnter Artifact Record ID to Search:");
 
@@ -3722,8 +3722,7 @@ void searchAgeEstimate() {
 
 // UPDATE AGE ESTIMATION
 void updateAgeEstimate() {
-  cout << "\n[NOTICE] Enter the record ID in ART-001 or UNR-001 format."<< endl;
-  cout << "Type 0 to return to the Age Estimation Menu." << endl;
+ 
 
   string id = readBackText("\nEnter Artifact Record ID to Update:");
 
@@ -3797,9 +3796,7 @@ void updateAgeEstimate() {
 
 // DELETE AGE ESTIMATION RECORD
 void deleteAgeEstimate() {
-  cout << "\n[NOTICE] Enter the record ID in ART-001 or UNR-001 format."
-       << endl;
-  cout << "Type 0 to return to the Age Estimation Menu." << endl;
+ 
 
   string id = readBackText("\nEnter Artifact Record ID to Delete:");
 
@@ -4137,7 +4134,7 @@ int findExcavationTeamMember(string id) {
 
 void searchTeamMember() {
 
-  cout << "\n[NOTICE] Type 0 to return to the Team Management Menu.\n";
+ 
 
   string id = readBackText("\nEnter Team Member ID to Search:");
 
@@ -4585,7 +4582,7 @@ int findPreservationRecord(int id) {
 
 void searchPreservationRecord() {
 
-  cout << "\n[NOTICE] Type 0 to return to the Preservation Management Menu.\n";
+ 
 
   int id = readBackInteger("\nEnter Preservation ID to Search:");
 
@@ -5030,7 +5027,7 @@ int findFacility(int id) {
 
 void searchFacility() {
 
-  cout << "\n[NOTICE] Type 0 to return to the Restoration and Museum Menu.\n";
+  
 
   int id = readBackInteger("\nEnter Facility ID to Search:");
 
@@ -5438,7 +5435,7 @@ int findArtifactTransfer(int id) {
 
 void searchArtifactTransfer() {
 
-  cout << "\n[NOTICE] Type 0 to return to the Restoration and Museum Menu.\n";
+ 
 
   int id = readBackInteger("\nEnter Transfer ID to Search:");
 
