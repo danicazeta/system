@@ -499,6 +499,37 @@ string readValidatedWords(string prompt) {
     }
 }
 
+string readValidatedUsername(string prompt) {
+    string input;
+
+    while (true) {
+        cout << prompt;
+        getline(cin >> ws, input);
+
+        bool valid = !input.empty();
+        bool hasContent = false;
+
+        for (char c : input) {
+            if (isalnum(static_cast<unsigned char>(c))) {
+                hasContent = true;
+            }
+            else if (c == '_') {
+                continue;
+            }
+            else {
+                valid = false;
+                break;
+            }
+        }
+
+        if (valid && hasContent) {
+            return input;
+        }
+
+        cout << "Invalid username! Use letters, numbers, "
+             << "and underscores (_) only.\n";
+    }
+}
 
 string readValidatedDescription(string prompt) {
     string input;
@@ -627,7 +658,7 @@ void registerUser() {
     cout << "\n===== CREATE USER ACCOUNT =====\n";
 
     fullname = readValidatedName("Enter Full Name: ");
-    username = readValidatedWords("Create Username: ");
+    username = readValidatedUsername("Create Username: ");
 
     if (username.empty() || username.find('|') != string::npos) {
         cout << "Invalid username.\n";
@@ -733,7 +764,7 @@ bool loginUser() {
 
     
 
-            username = readValidatedWords("Username: ");
+            username = readValidatedUsername("Username: ");
 
     cout << "Password: ";
     getline(cin, password);
