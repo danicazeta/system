@@ -1006,17 +1006,19 @@ case 6:
 }
 
 void trackingReportsMenu();
+
 void adminMenu() {
     int choice;
 
     do {
         printDynamicSection("ADMIN MENU", {
-    "[1] Tracking, Reports and Records",
-    "[2] Restoration and Museum Management",
-    "[3] Log Out"
-});
-                choice = readValidatedInteger("Enter your choice: ");
-        
+            "[1] Tracking and Records",
+            "[2] Reports",
+            "[3] Restoration and Museum Management",
+            "[4] Log Out"
+        });
+
+        choice = readValidatedInteger("Enter your choice: ");
 
         switch (choice) {
             case 1:
@@ -1024,10 +1026,14 @@ void adminMenu() {
                 break;
 
             case 2:
-                restorationMuseumMenu();
+                reportsMenu();
                 break;
 
             case 3:
+                restorationMuseumMenu();
+                break;
+
+            case 4:
                 cout << "\nLogging out...\n";
                 break;
 
@@ -1035,9 +1041,8 @@ void adminMenu() {
                 cout << "\nInvalid choice. Please try again.\n";
         }
 
-    } while (choice != 3);
+    } while (choice != 4);
 }
-
 
 void login() {
     int choice;
@@ -1094,14 +1099,13 @@ void trackingReportsMenu() {
     int choice;
 
     do {
-        printDynamicSection("TRACKING, REPORTS AND RECORDS", {
+        printDynamicSection("TRACKING AND RECORDS", {
             "[1] View Excavation Site Records",
             "[2] View Artifact Catalogue",
             "[3] View Classification Records",
             "[4] View Age Estimation Records",
             "[5] View Preservation Records",
-            "[6] Generate Reports",
-            "[7] Back to Admin Menu"
+            "[6] Back to Admin Menu"
         });
 
         choice = readValidatedInteger("Enter your choice: ");
@@ -1128,10 +1132,6 @@ void trackingReportsMenu() {
                 break;
 
             case 6:
-                reportsMenu();
-                break;
-
-            case 7:
                 cout << "\nReturning to Admin Menu...\n";
                 break;
 
@@ -1139,7 +1139,7 @@ void trackingReportsMenu() {
                 cout << "\nInvalid choice!\n";
         }
 
-    } while (choice != 7);
+    } while (choice != 6);
 }
 
 // MAIN FUNCTION
@@ -5269,22 +5269,23 @@ void searchArtifactTransfer() {
 
 // REPORTS AND RECORDS MENU
 
+// REPORTS MENU
+
 void reportsMenu() {
 
     int choice;
 
     do {
 
-        printDynamicSection("REPORTS AND RECORDS", {
-    "1. System Summary Report",
-    "2. Excavation Site Report",
-    "3. Artifact Inventory Report",
-    "4. Activity Report",
-    "5. Return to Tracking, Reports and Records"
+        printDynamicSection("REPORTS", {
+            "1. System Summary Report",
+            "2. Excavation Site Report",
+            "3. Artifact Inventory Report",
+            "4. Activity Report",
+            "5. Return to Admin Menu"
+        });
 
-});
-
-                choice = readValidatedInteger("\nEnter your choice: ");
+        choice = readValidatedInteger("\nEnter your choice: ");
 
         switch (choice) {
 
@@ -5305,7 +5306,7 @@ void reportsMenu() {
                 break;
 
             case 5:
-                cout << "\nReturning to Tracking, Reports and Records..." << endl;
+                cout << "\nReturning to Admin Menu..." << endl;
                 break;
 
             default:
