@@ -645,21 +645,26 @@ string readValidatedDigits(string prompt) {
     }
 }
 
-bool readValidatedConfirmation(string prompt) {
+char readBackConfirmation(string prompt) {
     string input;
 
     while (true) {
-        cout << prompt;
+        cout << prompt << " (0 = Back): ";
         getline(cin >> ws, input);
 
-        if (input == "Y" || input == "y") {
-            return true;
-        }
-        else if (input == "N" || input == "n") {
-            return false;
+        if (input == "0") {
+            return 'B';
         }
 
-        cout << "Invalid input! Please enter Y or N only.\n";
+        if (input == "Y" || input == "y") {
+            return 'Y';
+        }
+
+        if (input == "N" || input == "n") {
+            return 'N';
+        }
+
+        cout << "Invalid input! Please enter Y, N, or 0 only.\n";
     }
 }
 
@@ -1274,6 +1279,45 @@ string readBackText(string prompt) {
     }
 }
 
+int readBackInteger(string prompt) {
+    string input;
+
+    while (true) {
+        cout << prompt << " (0 = Back): ";
+        getline(cin >> ws, input);
+
+        if (input == "0") {
+            return 0;
+        }
+
+        bool valid = !input.empty();
+
+        for (char c : input) {
+            if (!isdigit(static_cast<unsigned char>(c))) {
+                valid = false;
+                break;
+            }
+        }
+
+        if (valid) {
+            try {
+                size_t position;
+                long long number = stoll(input, &position);
+
+                if (position == input.length() &&
+                    number > 0 &&
+                    number <= numeric_limits<int>::max()) {
+                    return static_cast<int>(number);
+                }
+            }
+            catch (...) {
+                // Invalid or out-of-range number.
+            }
+        }
+
+        cout << "Invalid input! Please enter a valid positive number.\n";
+    }
+}
 
 double readBackDouble(string prompt, double minimum, double maximum) {
     string input;
@@ -1919,7 +1963,7 @@ bool isValidDiscoveryDate(string date, bool allowFuture = false) {
     return true;
 }
 
-string readValidatedDate(string prompt, bool allowFuture = false) {
+string readBackDate(string prompt, bool allowFuture = false) {
     string date;
 
     cout << "\nNOTICE: Date format must be MM/DD/YYYY.\n";
@@ -1929,24 +1973,27 @@ string readValidatedDate(string prompt, bool allowFuture = false) {
         cout << "Future dates are not allowed for this field.\n";
     }
 
-    do {
-        cout << prompt;
+    while (true) {
+        cout << prompt << " (0 = Back): ";
         getline(cin, date);
 
-        if (!isValidDiscoveryDate(date, allowFuture)) {
-            cout << "Invalid date! Please use MM/DD/YYYY "
-                 << "and enter a valid calendar date.";
-
-            if (!allowFuture) {
-                cout << " Future dates are not allowed.";
-            }
-
-            cout << "\n";
+        if (date == "0") {
+            return "0";
         }
 
-    } while (!isValidDiscoveryDate(date, allowFuture));
+        if (isValidDiscoveryDate(date, allowFuture)) {
+            return date;
+        }
 
-    return date;
+        cout << "Invalid date! Please use MM/DD/YYYY "
+             << "and enter a valid calendar date.";
+
+        if (!allowFuture) {
+            cout << " Future dates are not allowed.";
+        }
+
+        cout << "\n";
+    }
 }
 
 
@@ -1967,51 +2014,110 @@ void registerArtifact() {
 
     Artifact newArtifact;
 
+    int step = 0;
+    int siteIndex = -1;
+
     cout << "\n===== REGISTER NEW ARTIFACT =====" << endl;
+    cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
+    cout << "At the first input, 0 returns to the Artifact menu.\n";
 
     cout << "\n===== AVAILABLE EXCAVATION SITES =====" << endl;
-
     viewSites();
 
-        cout << "\nEnter Excavation Site ID: ";
-getline(cin >> ws, newArtifact.siteID);
+    while (step < 6) {
 
-    int siteIndex = findSite(newArtifact.siteID);
-    
+        switch (step) {
 
-    if (siteIndex == -1) {
-        cout << "\nInvalid Site ID! Artifact registration cancelled." << endl;
-        return;
+            case 0:
+                newArtifact.siteID =
+                    readBackText("Enter Excavation Site ID:");
+
+                if (newArtifact.siteID == "0") {
+                    cout << "\nRegistration cancelled.\n";
+                    return;
+                }
+
+                siteIndex = findSite(newArtifact.siteID);
+
+                if (siteIndex == -1) {
+                    cout << "\nInvalid Site ID! Please try again.\n";
+                    viewSites();
+                    continue;
+                }
+
+                cout << "\nExcavation Site: "
+                     << sites[siteIndex].siteName << endl;
+
+                step++;
+                break;
+
+            case 1:
+                newArtifact.artifactName =
+                    readValidatedName("Enter Artifact Name:");
+
+                if (newArtifact.artifactName == "0") {
+                    step--;
+                } else {
+                    step++;
+                }
+                break;
+
+            case 2:
+                newArtifact.discoveryDate =
+                    readBackDate("Enter Discovery Date:");
+
+                if (newArtifact.discoveryDate == "0") {
+                    step--;
+                } else {
+                    step++;
+                }
+                break;
+
+            case 3:
+                newArtifact.discoverer =
+                    readValidatedName("Enter Discoverer's Name:");
+
+                if (newArtifact.discoverer == "0") {
+                    step--;
+                } else {
+                    step++;
+                }
+                break;
+
+            case 4:
+                newArtifact.excavationGrid =
+                    readBackText("Enter Excavation Grid or Area:");
+
+                if (newArtifact.excavationGrid == "0") {
+                    step--;
+                } else {
+                    step++;
+                }
+                break;
+
+            case 5:
+                newArtifact.discoveryDescription =
+                    readBackText("Enter Discovery Description:");
+
+                if (newArtifact.discoveryDescription == "0") {
+                    step--;
+                } else {
+                    step++;
+                }
+                break;
+        }
     }
 
     newArtifact.artifactID = nextArtifactID++;
 
-    cout << "\nArtifact ID: " << newArtifact.artifactID << endl;
-    cout << "Excavation Site: " << sites[siteIndex].siteName << endl;
-
-            newArtifact.artifactName =
-        readValidatedName("\nEnter Artifact Name: ");
-
-    newArtifact.discoveryDate =
-    readValidatedDate("Enter Discovery Date: ");
-
-    newArtifact.discoverer =
-        readValidatedName("Enter Discoverer's Name: ");
-    
-newArtifact.excavationGrid =
-    readValidatedDescription("Enter Excavation Grid or Area: ");
-    
-    newArtifact.discoveryDescription =
-    readValidatedDescription("Enter Discovery Description: ");
-
-    
-
     artifacts[artifactCount] = newArtifact;
     artifactCount++;
+
     saveArtifacts();
 
     cout << "\nArtifact successfully registered!" << endl;
-    cout << "Assigned Artifact ID: " << newArtifact.artifactID << endl;
+    cout << "Assigned Artifact ID: "
+         << newArtifact.artifactID << endl;
 }
 
 // VIEW ALL ARTIFACTS
@@ -2073,7 +2179,14 @@ int findArtifact(int id) {
 
 void searchArtifact() {
 
-        int id = readValidatedInteger("\nEnter Artifact ID to Search: ");
+    cout << "\n[NOTICE] Enter 0 to return to the Artifact menu.\n";
+
+    int id = readBackInteger("\nEnter Artifact ID to Search:");
+
+    if (id == 0) {
+        cout << "\nReturning to Artifact menu...\n";
+        return;
+    }
 
     int index = findArtifact(id);
 
@@ -2086,14 +2199,19 @@ void searchArtifact() {
 
     displayArtifact(index);
 }
-
 // UPDATE ARTIFACT INFORMATION
 
 void updateArtifact() {
 
-    
+    cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
+    cout << "At the first input, 0 returns to the Artifact menu.\n";
 
-        int id = readValidatedInteger("\nEnter Artifact ID to Update: ");
+    int id = readBackInteger("\nEnter Artifact ID to Update:");
+
+    if (id == 0) {
+        cout << "\nReturning to Artifact menu...\n";
+        return;
+    }
 
     int index = findArtifact(id);
 
@@ -2102,82 +2220,156 @@ void updateArtifact() {
         return;
     }
 
-    cout << "\n===== UPDATE ARTIFACT INFORMATION =====" << endl;
+    Artifact updatedArtifact = artifacts[index];
 
-    cout << "\nCurrent Artifact Name: " << artifacts[index].artifactName << endl;
+    int step = 0;
+    int siteIndex = -1;
+
+    cout << "\n===== UPDATE ARTIFACT INFORMATION =====" << endl;
+    cout << "\nCurrent Artifact Name: "
+         << updatedArtifact.artifactName << endl;
 
     cout << "\n===== AVAILABLE EXCAVATION SITES =====" << endl;
     viewSites();
 
-string newSiteID;
+    while (step < 6) {
 
-    cout << "\nEnter New Excavation Site ID: ";
-    getline(cin >> ws, newSiteID);
+        switch (step) {
 
-    int siteIndex = findSite(newSiteID);
+            case 0:
+                updatedArtifact.siteID =
+                    readBackText("Enter New Excavation Site ID:");
 
-    if (siteIndex == -1) {
-        cout << "\nInvalid Site ID! Update cancelled." << endl;
-        return;
+                if (updatedArtifact.siteID == "0") {
+                    cout << "\nUpdate cancelled.\n";
+                    return;
+                }
+
+                siteIndex = findSite(updatedArtifact.siteID);
+
+                if (siteIndex == -1) {
+                    cout << "\nInvalid Site ID! Please try again.\n";
+                    viewSites();
+                    continue;
+                }
+
+                step++;
+                break;
+
+            case 1:
+                updatedArtifact.artifactName =
+                    readValidatedName("Enter New Artifact Name:");
+
+                if (updatedArtifact.artifactName == "0") {
+                    step--;
+                } else {
+                    step++;
+                }
+                break;
+
+            case 2:
+                updatedArtifact.discoveryDate =
+                    readBackDate("Enter New Discovery Date:");
+
+                if (updatedArtifact.discoveryDate == "0") {
+                    step--;
+                } else {
+                    step++;
+                }
+                break;
+
+            case 3:
+                updatedArtifact.discoverer =
+                    readValidatedName("Enter New Discoverer's Name:");
+
+                if (updatedArtifact.discoverer == "0") {
+                    step--;
+                } else {
+                    step++;
+                }
+                break;
+
+            case 4:
+                updatedArtifact.excavationGrid =
+                    readBackText("Enter New Excavation Grid or Area:");
+
+                if (updatedArtifact.excavationGrid == "0") {
+                    step--;
+                } else {
+                    step++;
+                }
+                break;
+
+            case 5:
+                updatedArtifact.discoveryDescription =
+                    readBackText("Enter New Discovery Description:");
+
+                if (updatedArtifact.discoveryDescription == "0") {
+                    step--;
+                } else {
+                    step++;
+                }
+                break;
+        }
     }
 
-    
+    artifacts[index] = updatedArtifact;
 
-    artifacts[index].siteID = newSiteID;
-
-        artifacts[index].artifactName =
-        readValidatedName("Enter New Artifact Name: ");
-
-    artifacts[index].discoveryDate =
-    readValidatedDate("Enter New Discovery Date: ");
-
-    artifacts[index].discoverer =
-        readValidatedName("Enter New Discoverer's Name: ");
-
-    artifacts[index].excavationGrid =
-    readValidatedDescription("Enter New Excavation Grid or Area: ");
-    
-    artifacts[index].discoveryDescription =
-    readValidatedDescription("Enter New Discovery Description: ");
-
-    
+    saveArtifacts();
 
     cout << "\nArtifact information successfully updated!" << endl;
-    saveArtifacts();
 }
 
 // DELETE ARTIFACT RECORD
 
 void deleteArtifact() {
 
-        int id = readValidatedInteger("\nEnter Artifact ID to Delete: ");
-    int index = findArtifact(id);
+    cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
 
-    if (index == -1) {
-        cout << "\nArtifact not found!" << endl;
-        return;
-    }
+    while (true) {
 
-    cout << "\nArtifact Name: " << artifacts[index].artifactName << endl;
+        int id = readBackInteger("\nEnter Artifact ID to Delete:");
 
-    bool confirmation = readValidatedConfirmation(
-    "Are you sure you want to delete this artifact? (Y/N): "
-);
-
-if (confirmation) {
-
-        for (int i = index; i < artifactCount - 1; i++) {
-            artifacts[i] = artifacts[i + 1];
+        if (id == 0) {
+            cout << "\nReturning to Artifact menu...\n";
+            return;
         }
 
-        artifactCount--;
-        saveArtifacts();
+        int index = findArtifact(id);
 
-        cout << "\nArtifact record successfully deleted!" << endl;
+        if (index == -1) {
+            cout << "\nArtifact not found!" << endl;
+            return;
+        }
 
-    } else {
+        cout << "\nArtifact Name: "
+             << artifacts[index].artifactName << endl;
 
-        cout << "\nDeletion cancelled." << endl;
+        char confirmation = readBackConfirmation(
+            "Are you sure you want to delete this artifact? (Y/N):"
+        );
+
+        if (confirmation == 'B') {
+            continue;
+        }
+
+        if (confirmation == 'Y') {
+
+            for (int i = index; i < artifactCount - 1; i++) {
+                artifacts[i] = artifacts[i + 1];
+            }
+
+            artifactCount--;
+            saveArtifacts();
+
+            cout << "\nArtifact record successfully deleted!" << endl;
+
+        } else {
+
+            cout << "\nDeletion cancelled." << endl;
+        }
+
+        return;
     }
 }
 
