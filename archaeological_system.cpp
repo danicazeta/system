@@ -1649,7 +1649,8 @@ void registerSite() {
     cout << "\nSite storage is full!\n";
     return;
   }
-
+rememberedInputs.clear();
+  
   ExcavationSite newSite;
   int step = 0;
 
@@ -1728,8 +1729,7 @@ void registerSite() {
       cout << "[2] Inactive\n";
       cout << "[3] Completed\n";
 
-      cout << "Enter Choice (0 = Back): ";
-      getline(cin, statusChoice);
+      statusChoice = readEditableLine("Enter Choice:");
 
       if (statusChoice == "0") {
         step--;
@@ -1839,6 +1839,11 @@ void searchSite() {
 
 // UPDATE SITE INFORMATION
 
+void updateSite() {
+
+  rememberedInputs.clear();
+
+  int step = 0;
 
 void updateSite() {
 
