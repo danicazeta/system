@@ -2533,7 +2533,6 @@ void updateArtifact() {
 
 void deleteArtifact() {
 
-  cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
 
   while (true) {
 
@@ -2830,7 +2829,7 @@ void classifyArtifact() {
   }
 
   cout << "\n===== AUTOMATIC ARTIFACT CLASSIFICATION =====" << endl;
- enu.\n";
+
 
   int step = 0;
   int id = 0;
