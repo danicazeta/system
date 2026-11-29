@@ -3179,92 +3179,141 @@ void estimateArtifactAge() {
         return;
     }
 
-        cout << "\n===== ARTIFACT AGE ESTIMATION =====" << endl;
+    cout << "\n===== ARTIFACT AGE ESTIMATION =====" << endl;
+    cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
+    cout << "At the first input, 0 returns to the Age Estimation Menu.\n";
 
-    viewArtifacts();
+    int step = 0;
+    int id = 0;
+    int artifactIndex = -1;
+    int periodChoice = 0;
 
-    int id = readValidatedInteger("\nEnter Artifact ID: ");
+    AgeEstimation newRecord{};
 
-    int artifactIndex = findArtifact(id);
+    while (step <= 3) {
 
-    if (artifactIndex == -1) {
-        cout << "\nArtifact not found!" << endl;
-        return;
-    }
+        if (step == 0) {
 
-    int existingIndex = findAgeEstimate(id);
+            viewArtifacts();
 
-    if (existingIndex != -1) {
-        cout << "\nAn age estimation record already exists for this artifact." << endl;
-        cout << "Use Update Age Estimate to modify it." << endl;
-        return;
-    }
+            id = readBackInteger("\nEnter Artifact ID:");
 
-    cout << "\nArtifact Name: "
-         << artifacts[artifactIndex].artifactName << endl;
+            if (id == 0) {
+                return;
+            }
 
-    cout << "\n===== HISTORICAL PERIOD REFERENCES =====" << endl;
+            artifactIndex = findArtifact(id);
 
-    for (int i = 0; i < 5; i++) {
+            if (artifactIndex == -1) {
+                cout << "\nArtifact not found!" << endl;
+                continue;
+            }
 
-        cout << "\n" << i + 1 << ". "
-             << historicalPeriods[i].periodName << endl;
+            if (findAgeEstimate(id) != -1) {
+                cout << "\nAn age estimation record already exists for this artifact." << endl;
+                cout << "Use Update Age Estimate to modify it." << endl;
+                continue;
+            }
 
-        if (historicalPeriods[i].startingYear == 0) {
-            cout << "   Before "
-                 << historicalPeriods[i].endingYear << endl;
+            newRecord = AgeEstimation{};
+            newRecord.artifactID = id;
+
+            cout << "\nArtifact Name: "
+                 << artifacts[artifactIndex].artifactName << endl;
+
+            step++;
         }
-        else {
-            cout << "   "
-                 << historicalPeriods[i].startingYear
-                 << " - "
-                 << historicalPeriods[i].endingYear << endl;
+
+        else if (step == 1) {
+
+            cout << "\n===== HISTORICAL PERIOD REFERENCES =====" << endl;
+
+            for (int i = 0; i < 5; i++) {
+
+                cout << "\n" << i + 1 << ". "
+                     << historicalPeriods[i].periodName << endl;
+
+                if (historicalPeriods[i].startingYear == 0) {
+                    cout << "   Before "
+                         << historicalPeriods[i].endingYear << endl;
+                }
+                else {
+                    cout << "   "
+                         << historicalPeriods[i].startingYear
+                         << " - "
+                         << historicalPeriods[i].endingYear << endl;
+                }
+            }
+
+            periodChoice = readBackInteger(
+                "\nSelect Historical Period Reference:"
+            );
+
+            if (periodChoice == 0) {
+                step--;
+                continue;
+            }
+
+            if (periodChoice < 1 || periodChoice > 5) {
+                cout << "\nInvalid selection! Please choose from 1 to 5." << endl;
+                continue;
+            }
+
+            newRecord.historicalPeriod =
+                historicalPeriods[periodChoice - 1].periodName;
+
+            newRecord.startingYear =
+                historicalPeriods[periodChoice - 1].startingYear;
+
+            newRecord.endingYear =
+                historicalPeriods[periodChoice - 1].endingYear;
+
+            calculateAgeRange(
+                periodChoice,
+                newRecord.minimumAge,
+                newRecord.maximumAge
+            );
+
+            step++;
+        }
+
+        else if (step == 2) {
+
+            newRecord.referenceBasis =
+                readBackText("\nEnter Historical Reference or Evidence Basis:");
+
+            if (newRecord.referenceBasis == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 3) {
+
+            newRecord.estimationNotes =
+                readBackText("\nEnter Additional Estimation Notes:");
+
+            if (newRecord.estimationNotes == "0") {
+                step--;
+                continue;
+            }
+
+            ageRecords[ageCount] = newRecord;
+            ageCount++;
+
+            cout << "\n===== AGE ESTIMATION RESULT =====" << endl;
+
+            displayAgeEstimate(ageCount - 1);
+
+            cout << "\nAge estimation record successfully saved!" << endl;
+
+            return;
         }
     }
-
-        int periodChoice =
-        readValidatedInteger("\nSelect Historical Period Reference: ");
-
-    if (periodChoice < 1 || periodChoice > 5) {
-        cout << "\nInvalid historical period selection!" << endl;
-        return;
-    }
-
-    AgeEstimation newRecord;
-
-    newRecord.artifactID = id;
-
-    newRecord.historicalPeriod =
-        historicalPeriods[periodChoice - 1].periodName;
-
-    newRecord.startingYear =
-        historicalPeriods[periodChoice - 1].startingYear;
-
-    newRecord.endingYear =
-        historicalPeriods[periodChoice - 1].endingYear;
-
-    calculateAgeRange(
-        periodChoice,
-        newRecord.minimumAge,
-        newRecord.maximumAge
-    );
-
-    newRecord.referenceBasis =
-    readValidatedDescription("\nEnter Historical Reference or Evidence Basis: ");
-
-newRecord.estimationNotes =
-    readValidatedDescription("Enter Additional Estimation Notes: ");
-
-    ageRecords[ageCount] = newRecord;
-
-    ageCount++;
-
-    cout << "\n===== AGE ESTIMATION RESULT =====" << endl;
-
-    displayAgeEstimate(ageCount - 1);
-
-    cout << "\nAge estimation record successfully saved!" << endl;
 }
+
 
 // DISPLAY AGE ESTIMATION RECORD
 
@@ -3361,7 +3410,13 @@ void viewAgeEstimates() {
 
 void searchAgeEstimate() {
 
-        int id = readValidatedInteger("\nEnter Artifact ID to Search: ");
+    cout << "\n[NOTICE] Type 0 to return to the Age Estimation Menu.\n";
+
+    int id = readBackInteger("\nEnter Artifact ID to Search:");
+
+    if (id == 0) {
+        return;
+    }
 
     int index = findAgeEstimate(id);
 
@@ -3379,82 +3434,148 @@ void searchAgeEstimate() {
 
 void updateAgeEstimate() {
 
-        int id = readValidatedInteger("\nEnter Artifact ID to Update: ");
+    cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
+    cout << "At the first input, 0 returns to the Age Estimation Menu.\n";
 
-    int index = findAgeEstimate(id);
+    int step = 0;
+    int id = 0;
+    int index = -1;
+    int periodChoice = 0;
 
-    if (index == -1) {
-        cout << "\nAge estimation record not found!" << endl;
-        return;
+    AgeEstimation updatedRecord{};
+
+    while (step <= 3) {
+
+        if (step == 0) {
+
+            id = readBackInteger("\nEnter Artifact ID to Update:");
+
+            if (id == 0) {
+                return;
+            }
+
+            index = findAgeEstimate(id);
+
+            if (index == -1) {
+                cout << "\nAge estimation record not found!" << endl;
+                continue;
+            }
+
+            updatedRecord = ageRecords[index];
+
+            step++;
+        }
+
+        else if (step == 1) {
+
+            cout << "\n===== HISTORICAL PERIOD REFERENCES =====" << endl;
+
+            for (int i = 0; i < 5; i++) {
+                cout << i + 1 << ". "
+                     << historicalPeriods[i].periodName << endl;
+            }
+
+            periodChoice = readBackInteger(
+                "\nSelect New Historical Period:"
+            );
+
+            if (periodChoice == 0) {
+                step--;
+                continue;
+            }
+
+            if (periodChoice < 1 || periodChoice > 5) {
+                cout << "\nInvalid selection! Please choose from 1 to 5." << endl;
+                continue;
+            }
+
+            updatedRecord.historicalPeriod =
+                historicalPeriods[periodChoice - 1].periodName;
+
+            updatedRecord.startingYear =
+                historicalPeriods[periodChoice - 1].startingYear;
+
+            updatedRecord.endingYear =
+                historicalPeriods[periodChoice - 1].endingYear;
+
+            calculateAgeRange(
+                periodChoice,
+                updatedRecord.minimumAge,
+                updatedRecord.maximumAge
+            );
+
+            step++;
+        }
+
+        else if (step == 2) {
+
+            updatedRecord.referenceBasis =
+                readBackText("\nEnter New Historical Reference or Evidence Basis:");
+
+            if (updatedRecord.referenceBasis == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 3) {
+
+            updatedRecord.estimationNotes =
+                readBackText("\nEnter New Estimation Notes:");
+
+            if (updatedRecord.estimationNotes == "0") {
+                step--;
+                continue;
+            }
+
+            ageRecords[index] = updatedRecord;
+
+            cout << "\nAge estimation successfully updated!" << endl;
+
+            displayAgeEstimate(index);
+
+            return;
+        }
     }
-
-    cout << "\n===== UPDATE AGE ESTIMATION =====" << endl;
-
-    cout << "\n===== HISTORICAL PERIOD REFERENCES =====" << endl;
-
-    for (int i = 0; i < 5; i++) {
-
-        cout << i + 1 << ". "
-             << historicalPeriods[i].periodName << endl;
-    }
-
-        int periodChoice =
-        readValidatedInteger("\nSelect New Historical Period: ");
-
-    if (periodChoice < 1 || periodChoice > 5) {
-        cout << "\nInvalid selection! Update cancelled." << endl;
-        return;
-    }
-
-    ageRecords[index].historicalPeriod =
-        historicalPeriods[periodChoice - 1].periodName;
-
-    ageRecords[index].startingYear =
-        historicalPeriods[periodChoice - 1].startingYear;
-
-    ageRecords[index].endingYear =
-        historicalPeriods[periodChoice - 1].endingYear;
-
-    calculateAgeRange(
-        periodChoice,
-        ageRecords[index].minimumAge,
-        ageRecords[index].maximumAge
-    );
-
-    
-
-    cout << "Enter New Historical Reference or Evidence Basis: ";
-    ageRecords[index].referenceBasis =
-    readValidatedDescription("\nEnter New Historical Reference or Evidence Basis: ");
-
-
-    cout << "Enter New Estimation Notes: ";
-    ageRecords[index].estimationNotes =
-    readValidatedDescription("Enter New Estimation Notes: ");
-    
-    cout << "\nAge estimation successfully updated!" << endl;
-
-    displayAgeEstimate(index);
 }
 
 // DELETE AGE ESTIMATION RECORD
 
 void deleteAgeEstimate() {
 
-        int id = readValidatedInteger("\nEnter Artifact ID to Delete: ");
+    cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
+    cout << "At the first input, 0 returns to the Age Estimation Menu.\n";
 
-    int index = findAgeEstimate(id);
+    while (true) {
 
-    if (index == -1) {
-        cout << "\nAge estimation record not found!" << endl;
-        return;
-    }
+        int id = readBackInteger("\nEnter Artifact ID to Delete:");
 
-    bool confirmation = readValidatedConfirmation(
-    "\nAre you sure you want to delete this age estimation? (Y/N): "
-);
+        if (id == 0) {
+            return;
+        }
 
-    if (confirmation) {
+        int index = findAgeEstimate(id);
+
+        if (index == -1) {
+            cout << "\nAge estimation record not found!" << endl;
+            continue;
+        }
+
+        char confirmation = readBackConfirmation(
+            "\nAre you sure you want to delete this age estimation? (Y/N): "
+        );
+
+        if (confirmation == 'B') {
+            continue;
+        }
+
+        if (confirmation == 'N') {
+            cout << "\nDeletion cancelled." << endl;
+            return;
+        }
+
         for (int i = index; i < ageCount - 1; i++) {
             ageRecords[i] = ageRecords[i + 1];
         }
@@ -3463,14 +3584,9 @@ void deleteAgeEstimate() {
 
         cout << "\nAge estimation record successfully deleted!" << endl;
 
-    } else {
-
-        cout << "\nDeletion cancelled." << endl;
+        return;
     }
 }
-
-
-
 
 // EXCAVATION TEAM MENU
 
