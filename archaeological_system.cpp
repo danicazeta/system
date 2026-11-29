@@ -1546,6 +1546,7 @@ void registerSite() {
         else if (step == 3) {
             newSite.longitude = readBackDouble(
                     "Enter Longitude (0 = Back, use 0.0 for zero):",
+                -180.0, 180.0
             );
 
             if (isnan(newSite.longitude)) {
@@ -1754,6 +1755,7 @@ void updateSite() {
         else if (step == 2) {
             updatedSite.latitude = readBackDouble(
             "Enter New Latitude (0 = Back, use 0.0 for zero):",
+              -90.0, 90.0
             );
 
             if (isnan(updatedSite.latitude)) {
@@ -1767,6 +1769,7 @@ void updateSite() {
         else if (step == 3) {
             updatedSite.longitude = readBackDouble(
             "Enter New Longitude (0 = Back, use 0.0 for zero):",
+             -180.0, 180.0
             );
 
             if (isnan(updatedSite.longitude)) {
