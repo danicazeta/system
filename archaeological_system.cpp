@@ -676,11 +676,13 @@ string readValidatedDigits(string prompt) {
   }
 }
 
+
 char readBackConfirmation(string prompt) {
+  prompt = cleanBackPrompt(prompt);
   string input;
 
   while (true) {
-    cout << prompt << " (0 = Back): ";
+    cout << prompt << " ";
     getline(cin >> ws, input);
 
     if (input == "0") {
@@ -698,6 +700,7 @@ char readBackConfirmation(string prompt) {
     cout << "Invalid input! Please enter Y, N, or 0 only.\n";
   }
 }
+
 
 void registerUser() {
   string fullname, username, password, confirmPassword;
@@ -1266,8 +1269,25 @@ double readValidatedDouble(string prompt, double minimum, double maximum) {
 // REMEMBER PREVIOUS INPUTS FOR BACK NAVIGATION
 map<string, string> rememberedInputs;
 
-// Remove Back instructions from the visible prompt.
+
+// Add the Back instruction consistently to input prompts.
 string cleanBackPrompt(string prompt) {
+  while (!prompt.empty() && isspace(static_cast<unsigned char>(prompt.back()))) {
+    prompt.pop_back();
+  }
+
+  // Keep special instructions such as the coordinate 0.0 explanation.
+  if (prompt.find("(0 = Back") != string::npos) {
+    return prompt;
+  }
+
+  // Place the Back instruction before the ending colon.
+  if (!prompt.empty() && prompt.back() == ':') {
+    prompt.insert(prompt.length() - 1, " (0 = Back)");
+  } else {
+    prompt += " (0 = Back)";
+  }
+
   return prompt;
 }
 
