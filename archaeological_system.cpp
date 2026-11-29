@@ -2587,40 +2587,48 @@ string suggestClassification(
 
 string confirmClassification(string suggested) {
 
-    cout << "\n===== SYSTEM CLASSIFICATION RESULT =====" << endl;
+    while (true) {
+        cout << "\n===== SYSTEM CLASSIFICATION RESULT =====" << endl;
 
-    if (suggested != "No clear match") {
+        if (suggested != "No clear match") {
+            cout << "Suggested Category: " << suggested << endl;
 
-        cout << "Suggested Category: " << suggested << endl;
+            char confirmation = readBackConfirmation(
+                "Confirm this classification? (Y/N): "
+            );
 
-        bool confirmation = readValidatedConfirmation(
-    "Confirm this classification? (Y/N): "
-);
+            if (confirmation == 'B') {
+                return "0";
+            }
 
-        if (confirmation) {
-            return suggested;
+            if (confirmation == 'Y') {
+                return suggested;
+            }
         }
+        else {
+            cout << "The system could not identify a clear category." << endl;
+        }
+
+        cout << "\n===== SELECT CLASSIFICATION MANUALLY =====" << endl;
+
+        for (int i = 0; i < 5; i++) {
+            cout << i + 1 << ". " << classificationOptions[i][0] << endl;
+        }
+
+        int choice = readBackInteger(
+            "\nEnter your preferred category: "
+        );
+
+        if (choice == 0) {
+            return "0";
+        }
+
+        if (choice >= 1 && choice <= 5) {
+            return classificationOptions[choice - 1][0];
+        }
+
+        cout << "\nInvalid selection! Please choose from 1 to 5.\n";
     }
-    else {
-
-        cout << "The system could not identify a clear category." << endl;
-    }
-
-    cout << "\n===== SELECT CLASSIFICATION MANUALLY =====" << endl;
-
-    for (int i = 0; i < 5; i++) {
-        cout << i + 1 << ". " << classificationOptions[i][0] << endl;
-    }
-
-        int choice = readValidatedInteger("\nEnter your preferred category: ");
-
-    if (choice >= 1 && choice <= 5) {
-        return classificationOptions[choice - 1][0];
-    }
-
-    cout << "\nInvalid selection. Classification cancelled." << endl;
-
-    return "";
 }
 
 // CLASSIFY ARTIFACT
@@ -2637,71 +2645,119 @@ void classifyArtifact() {
         return;
     }
 
-        cout << "\n===== AUTOMATIC ARTIFACT CLASSIFICATION =====" << endl;
+    cout << "\n===== AUTOMATIC ARTIFACT CLASSIFICATION =====" << endl;
+    cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
+    cout << "At the first input, 0 returns to the Classification Menu.\n";
 
-    viewArtifacts();
-
-    int id = readValidatedInteger("\nEnter Artifact ID to Classify: ");
-
-    int artifactIndex = findArtifact(id);
-
-    if (artifactIndex == -1) {
-        cout << "\nArtifact not found!" << endl;
-        return;
-    }
-
-    int existingIndex = findClassification(id);
-
-    if (existingIndex != -1) {
-        cout << "\nThis artifact already has a classification." << endl;
-        cout << "Use Update Classification to modify it." << endl;
-        return;
-    }
+    int step = 0;
+    int id = 0;
+    int artifactIndex = -1;
 
     ArtifactClassification newClassification;
 
-    newClassification.artifactID = id;
+    while (step <= 4) {
 
-    cout << "\nArtifact Name: "
-         << artifacts[artifactIndex].artifactName << endl;
+        if (step == 0) {
 
-    newClassification.material =
-    readValidatedDescription("\nEnter Artifact Material: ");
+            viewArtifacts();
 
-newClassification.characteristics =
-    readValidatedDescription("Enter Artifact Characteristics: ");
+            id = readBackInteger("\nEnter Artifact ID to Classify: ");
 
-    // SYSTEM GENERATES CLASSIFICATION SUGGESTION
+            if (id == 0) {
+                return;
+            }
 
-    string suggested = suggestClassification(
-        artifacts[artifactIndex].artifactName,
-        newClassification.material,
-        newClassification.characteristics
-    );
+            artifactIndex = findArtifact(id);
 
-    // USER CONFIRMS OR CORRECTS THE SUGGESTION
+            if (artifactIndex == -1) {
+                cout << "\nArtifact not found!" << endl;
+                continue;
+            }
 
-    newClassification.category = confirmClassification(suggested);
+            if (findClassification(id) != -1) {
+                cout << "\nThis artifact already has a classification." << endl;
+                cout << "Use Update Classification to modify it." << endl;
+                continue;
+            }
 
-    if (newClassification.category == "") {
-        cout << "\nClassification cancelled." << endl;
-        return;
+            newClassification = ArtifactClassification{};
+            newClassification.artifactID = id;
+
+            cout << "\nArtifact Name: "
+                 << artifacts[artifactIndex].artifactName << endl;
+
+            step++;
+        }
+
+        else if (step == 1) {
+
+            newClassification.material =
+                readBackText("\nEnter Artifact Material:");
+
+            if (newClassification.material == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 2) {
+
+            newClassification.characteristics =
+                readBackText("\nEnter Artifact Characteristics:");
+
+            if (newClassification.characteristics == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 3) {
+
+            string suggested = suggestClassification(
+                artifacts[artifactIndex].artifactName,
+                newClassification.material,
+                newClassification.characteristics
+            );
+
+            newClassification.category = confirmClassification(suggested);
+
+            if (newClassification.category == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 4) {
+
+            newClassification.classificationNotes =
+                readBackText("\nEnter Additional Classification Notes:");
+
+            if (newClassification.classificationNotes == "0") {
+                step--;
+                continue;
+            }
+
+            classifications[classificationCount] = newClassification;
+            classificationCount++;
+
+            saveClassifications();
+
+            cout << "\nArtifact successfully classified!" << endl;
+            cout << "Artifact ID: " << id << endl;
+            cout << "Artifact Name: "
+                 << artifacts[artifactIndex].artifactName << endl;
+            cout << "Final Category: "
+                 << newClassification.category << endl;
+
+            return;
+        }
     }
-
-    newClassification.classificationNotes =
-    readValidatedDescription("\nEnter Additional Classification Notes: ");
-    
-    classifications[classificationCount] = newClassification;
-
-    classificationCount++;
-saveClassifications();
-    cout << "\nArtifact successfully classified!" << endl;
-
-    cout << "Artifact ID: " << id << endl;
-    cout << "Artifact Name: "
-         << artifacts[artifactIndex].artifactName << endl;
-    cout << "Final Category: "
-         << newClassification.category << endl;
 }
 
 
@@ -2773,7 +2829,13 @@ int findClassification(int id) {
 
 void searchClassification() {
 
-        int id = readValidatedInteger("\nEnter Artifact ID to Search: ");
+    cout << "\n[NOTICE] Type 0 to return to the Classification Menu.\n";
+
+    int id = readBackInteger("\nEnter Artifact ID to Search: ");
+
+    if (id == 0) {
+        return;
+    }
 
     int index = findClassification(id);
 
@@ -2789,76 +2851,153 @@ void searchClassification() {
 
 // UPDATE CLASSIFICATION
 
-// UPDATE CLASSIFICATION
-
 void updateClassification() {
 
-        int id = readValidatedInteger("\nEnter Artifact ID to Update: ");
+    cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
+    cout << "At the first input, 0 returns to the Classification Menu.\n";
 
-    int index = findClassification(id);
+    int step = 0;
+    int id = 0;
+    int index = -1;
+    int artifactIndex = -1;
 
-    if (index == -1) {
-        cout << "\nClassification record not found!" << endl;
-        return;
+    ArtifactClassification updatedClassification;
+
+    while (step <= 4) {
+
+        if (step == 0) {
+
+            id = readBackInteger("\nEnter Artifact ID to Update: ");
+
+            if (id == 0) {
+                return;
+            }
+
+            index = findClassification(id);
+
+            if (index == -1) {
+                cout << "\nClassification record not found!" << endl;
+                continue;
+            }
+
+            artifactIndex = findArtifact(id);
+
+            if (artifactIndex == -1) {
+                cout << "\nAssociated artifact record not found!" << endl;
+                return;
+            }
+
+            updatedClassification = classifications[index];
+
+            cout << "\n===== UPDATE CLASSIFICATION =====" << endl;
+            cout << "Artifact Name: "
+                 << artifacts[artifactIndex].artifactName << endl;
+
+            step++;
+        }
+
+        else if (step == 1) {
+
+            updatedClassification.material =
+                readBackText("\nEnter New Material:");
+
+            if (updatedClassification.material == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 2) {
+
+            updatedClassification.characteristics =
+                readBackText("\nEnter New Characteristics:");
+
+            if (updatedClassification.characteristics == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 3) {
+
+            string suggested = suggestClassification(
+                artifacts[artifactIndex].artifactName,
+                updatedClassification.material,
+                updatedClassification.characteristics
+            );
+
+            string newCategory = confirmClassification(suggested);
+
+            if (newCategory == "0") {
+                step--;
+                continue;
+            }
+
+            updatedClassification.category = newCategory;
+
+            step++;
+        }
+
+        else if (step == 4) {
+
+            updatedClassification.classificationNotes =
+                readBackText("\nEnter New Classification Notes:");
+
+            if (updatedClassification.classificationNotes == "0") {
+                step--;
+                continue;
+            }
+
+            classifications[index] = updatedClassification;
+
+            cout << "\nClassification successfully updated!" << endl;
+            saveClassifications();
+
+            return;
+        }
     }
-
-    int artifactIndex = findArtifact(id);
-
-    if (artifactIndex == -1) {
-        cout << "\nAssociated artifact record not found!" << endl;
-        return;
-    }
-
-    cout << "\n===== UPDATE CLASSIFICATION =====" << endl;
-
-    cout << "Artifact Name: "
-         << artifacts[artifactIndex].artifactName << endl;
-
-    classifications[index].material =
-    readValidatedDescription("\nEnter New Material: ");
-
-classifications[index].characteristics =
-    readValidatedDescription("Enter New Characteristics: ");
-    
-    string suggested = suggestClassification(
-        artifacts[artifactIndex].artifactName,
-        classifications[index].material,
-        classifications[index].characteristics
-    );
-
-    string newCategory = confirmClassification(suggested);
-
-    if (newCategory == "") {
-        cout << "\nUpdate cancelled." << endl;
-        return;
-    }
-
-    classifications[index].category = newCategory;
-
-    cout << "Enter New Classification Notes: ";
-    classifications[index].classificationNotes =
-    readValidatedDescription("\nEnter New Classification Notes: ");
-    
-    cout << "\nClassification successfully updated!" << endl;
-    saveClassifications();
 }
+
 // DELETE CLASSIFICATION
 
 void deleteClassification() {
 
-        int id = readValidatedInteger("\nEnter Artifact ID to Delete Classification: ");
-    int index = findClassification(id);
+    cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
+    cout << "At the first input, 0 returns to the Classification Menu.\n";
 
-    if (index == -1) {
-        cout << "\nClassification record not found!" << endl;
-        return;
-    }
+    while (true) {
 
-    bool confirmation = readValidatedConfirmation(
-    "\nAre you sure you want to delete this classification? (Y/N): "
-);
+        int id = readBackInteger(
+            "\nEnter Artifact ID to Delete Classification: "
+        );
 
-    if (confirmation) {
+        if (id == 0) {
+            return;
+        }
+
+        int index = findClassification(id);
+
+        if (index == -1) {
+            cout << "\nClassification record not found!" << endl;
+            continue;
+        }
+
+        char confirmation = readBackConfirmation(
+            "\nAre you sure you want to delete this classification? (Y/N): "
+        );
+
+        if (confirmation == 'B') {
+            continue;
+        }
+
+        if (confirmation == 'N') {
+            cout << "\nDeletion cancelled." << endl;
+            return;
+        }
 
         for (int i = index; i < classificationCount - 1; i++) {
             classifications[i] = classifications[i + 1];
@@ -2869,9 +3008,7 @@ void deleteClassification() {
 
         cout << "\nClassification successfully deleted!" << endl;
 
-    } else {
-
-        cout << "\nDeletion cancelled." << endl;
+        return;
     }
 }
 
