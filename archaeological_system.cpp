@@ -40,10 +40,7 @@ void showScreen(const string &currentScreen) {
   // Clear the terminal and its scrollback.
   cout << "\033[3J\033[2J\033[H";
 
-  // Display the previous screen only if it is different.
-  if (!previousScreen.empty() && previousScreen != currentScreen) {
-    cout << previousScreen;
-  }
+ // Display only the current screen.
 
   // Display the current screen.
   cout << currentScreen;
@@ -102,6 +99,17 @@ void printDynamicSection(string title, vector<string> content) {
   } else {
     cout << section.str();
   }
+}
+
+// UNIFORM DYNAMIC HORIZONTAL BORDER
+void printHorizontalBorder(const vector<string>& content) {
+  size_t width = 40;
+
+  for (const string& line : content) {
+    width = max(width, line.length());
+  }
+
+  cout << string(width, '=') << endl;
 }
 
 // MAXIMUM NUMBER OF SITES
@@ -2377,8 +2385,17 @@ void viewArtifacts() {
 // DISPLAY ARTIFACT INFORMATION
 
 void displayArtifact(int index) {
-
-  cout << "\n----------------------------------------" << endl;
+  printHorizontalBorder({
+      "Artifact ID: " + to_string(artifacts[index].artifactID),
+      "Artifact Name: " + artifacts[index].artifactName,
+      "Excavation Site ID: " + artifacts[index].siteID,
+      "Excavation Site: " + (findSite(artifacts[index].siteID) != -1
+          ? sites[findSite(artifacts[index].siteID)].siteName : ""),
+      "Discovery Date: " + artifacts[index].discoveryDate,
+      "Discoverer: " + artifacts[index].discoverer,
+      "Excavation Grid: " + artifacts[index].excavationGrid,
+      "Description: " + artifacts[index].discoveryDescription
+  });
 
   cout << "Artifact ID: " << artifacts[index].artifactID << endl;
   cout << "Artifact Name: " << artifacts[index].artifactName << endl;
@@ -2395,7 +2412,10 @@ void displayArtifact(int index) {
   cout << "Excavation Grid: " << artifacts[index].excavationGrid << endl;
   cout << "Description: " << artifacts[index].discoveryDescription << endl;
 
-  cout << "----------------------------------------" << endl;
+  printHorizontalBorder({
+      "Artifact ID: " + to_string(artifacts[index].artifactID),
+      "Description: " + artifacts[index].discoveryDescription
+  });
 }
 
 // FIND ARTIFACT USING ID
@@ -2981,28 +3001,31 @@ void viewClassifications() {
 // DISPLAY CLASSIFICATION INFORMATION
 
 void displayClassification(int index) {
+  int artifactIndex = findArtifact(classifications[index].artifactID);
 
-  cout << "\n----------------------------------------" << endl;
+  printHorizontalBorder({
+      "Artifact ID: " + to_string(classifications[index].artifactID),
+      "Category: " + classifications[index].category,
+      "Material: " + classifications[index].material,
+      "Characteristics: " + classifications[index].characteristics,
+      "Classification Notes: " + classifications[index].classificationNotes
+  });
 
   cout << "Artifact ID: " << classifications[index].artifactID << endl;
 
-  int artifactIndex = findArtifact(classifications[index].artifactID);
-
   if (artifactIndex != -1) {
-
     cout << "Artifact Name: " << artifacts[artifactIndex].artifactName << endl;
   }
 
   cout << "Category: " << classifications[index].category << endl;
-
   cout << "Material: " << classifications[index].material << endl;
-
   cout << "Characteristics: " << classifications[index].characteristics << endl;
+  cout << "Classification Notes: "
+       << classifications[index].classificationNotes << endl;
 
-  cout << "Classification Notes: " << classifications[index].classificationNotes
-       << endl;
-
-  cout << "----------------------------------------" << endl;
+  printHorizontalBorder({
+      "Classification Notes: " + classifications[index].classificationNotes
+  });
 }
 
 // FIND CLASSIFICATION USING ARTIFACT ID
@@ -3482,6 +3505,7 @@ int findAgeEstimateByID(string id) {
 }
 
 // DISPLAY ONE GROUPED AGE ESTIMATION RECORD
+// DISPLAY ONE GROUPED AGE ESTIMATION RECORD
 void displayAgeEstimate(int index) {
   if (index < 0 || index >= ageCount) {
     return;
@@ -3489,7 +3513,26 @@ void displayAgeEstimate(int index) {
 
   AgeEstimation record = ageRecords[index];
 
-  cout << "\n========================================" << endl;
+  vector<string> borderContent = {
+      "Artifact Record ID: " + record.recordID,
+      "Estimation Type: " +
+          string(record.isRegistered ? "Registered Artifact" :
+                                      "Unregistered Artifact"),
+      "Artifact Name: " + record.artifactName,
+      "Artifact Description: " + record.artifactDescription,
+      "Historical Reference or Evidence Basis: " + record.referenceBasis,
+      "Additional Estimation Notes: " + record.estimationNotes
+  };
+
+  for (int i = 0; i < record.periodCount; i++) {
+    int periodIndex = record.periodEstimates[i].periodIndex - 1;
+
+    borderContent.push_back(
+        historicalPeriods[periodIndex].periodName);
+  }
+
+  printHorizontalBorder(borderContent);
+
   cout << "Artifact Record ID: " << record.recordID << endl;
   cout << "Estimation Type: "
        << (record.isRegistered ? "Registered Artifact" :
@@ -3535,7 +3578,8 @@ void displayAgeEstimate(int index) {
        << record.referenceBasis << endl;
   cout << "Additional Estimation Notes: "
        << record.estimationNotes << endl;
-  cout << "========================================" << endl;
+
+  printHorizontalBorder(borderContent);
 }
 
 // ESTIMATE ARTIFACT AGE
@@ -4098,7 +4142,6 @@ void registerTeamMember() {
 }
 
 void viewTeamMembers() {
-
   cout << "\n===== EXCAVATION TEAM RECORDS =====\n";
 
   if (excavationTeam.empty()) {
@@ -4107,18 +4150,24 @@ void viewTeamMembers() {
   }
 
   for (int i = 0; i < excavationTeam.size(); i++) {
+    vector<string> borderContent = {
+        "Team Member ID: " + excavationTeam[i].teamMemberID,
+        "Member Name: " + excavationTeam[i].memberName,
+        "Contact Information: " + excavationTeam[i].contactInformation,
+        "Assigned Role: " + excavationTeam[i].assignedRole,
+        "Excavation Site ID: " + excavationTeam[i].siteID
+    };
+
+    printHorizontalBorder(borderContent);
 
     cout << "\nTeam Member ID: " << excavationTeam[i].teamMemberID;
-
     cout << "\nMember Name: " << excavationTeam[i].memberName;
-
     cout << "\nContact Information: " << excavationTeam[i].contactInformation;
-
     cout << "\nAssigned Role: " << excavationTeam[i].assignedRole;
-
     cout << "\nExcavation Site ID: " << excavationTeam[i].siteID;
 
-    cout << "\n----------------------------------\n";
+    cout << endl;
+    printHorizontalBorder(borderContent);
   }
 }
 
@@ -4135,9 +4184,6 @@ int findExcavationTeamMember(string id) {
 }
 
 void searchTeamMember() {
-
- 
-
   string id = readBackText("\nEnter Team Member ID to Search:");
 
   if (id == "0") {
@@ -4153,17 +4199,24 @@ void searchTeamMember() {
 
   cout << "\n===== TEAM MEMBER RECORD FOUND =====" << endl;
 
+  vector<string> borderContent = {
+      "Team Member ID: " + excavationTeam[index].teamMemberID,
+      "Member Name: " + excavationTeam[index].memberName,
+      "Contact Information: " + excavationTeam[index].contactInformation,
+      "Assigned Role: " + excavationTeam[index].assignedRole,
+      "Excavation Site ID: " + excavationTeam[index].siteID
+  };
+
+  printHorizontalBorder(borderContent);
+
   cout << "\nTeam Member ID: " << excavationTeam[index].teamMemberID;
-
   cout << "\nMember Name: " << excavationTeam[index].memberName;
-
   cout << "\nContact Information: " << excavationTeam[index].contactInformation;
-
   cout << "\nAssigned Role: " << excavationTeam[index].assignedRole;
-
   cout << "\nExcavation Site ID: " << excavationTeam[index].siteID;
 
-  cout << "\n----------------------------------\n";
+  cout << endl;
+  printHorizontalBorder(borderContent);
 }
 
 // UPDATE TEAM MEMBERS
@@ -4511,40 +4564,42 @@ void addPreservationRecord() {
 // DISPLAY PRESERVATION RECORD
 
 void displayPreservationRecord(int index) {
+  printHorizontalBorder({
+      "Preservation ID: " + to_string(preservationRecords[index].preservationID),
+      "Artifact ID: " + to_string(preservationRecords[index].artifactID),
+      "Preservation Activity: " + preservationRecords[index].preservationActivity,
+      "Preservation Method: " + preservationRecords[index].preservationMethod,
+      "Responsible Person: " + preservationRecords[index].responsiblePerson,
+      "Preservation Date: " + preservationRecords[index].preservationDate,
+      "Next Monitoring Date: " + preservationRecords[index].nextMonitoringDate,
+      "Preservation Status: " + preservationRecords[index].preservationStatus
+  });
 
-  cout << "\n----------------------------------------" << endl;
-
-  cout << "Preservation ID: " << preservationRecords[index].preservationID
-       << endl;
-
+  cout << "Preservation ID: " << preservationRecords[index].preservationID << endl;
   cout << "Artifact ID: " << preservationRecords[index].artifactID << endl;
 
   int artifactIndex = findArtifact(preservationRecords[index].artifactID);
 
   if (artifactIndex != -1) {
-
     cout << "Artifact Name: " << artifacts[artifactIndex].artifactName << endl;
   }
 
   cout << "Preservation Activity: "
        << preservationRecords[index].preservationActivity << endl;
-
   cout << "Preservation Method: "
        << preservationRecords[index].preservationMethod << endl;
-
-  cout << "Responsible Person: " << preservationRecords[index].responsiblePerson
-       << endl;
-
-  cout << "Preservation Date: " << preservationRecords[index].preservationDate
-       << endl;
-
+  cout << "Responsible Person: "
+       << preservationRecords[index].responsiblePerson << endl;
+  cout << "Preservation Date: "
+       << preservationRecords[index].preservationDate << endl;
   cout << "Next Monitoring Date: "
        << preservationRecords[index].nextMonitoringDate << endl;
-
   cout << "Preservation Status: "
        << preservationRecords[index].preservationStatus << endl;
 
-  cout << "----------------------------------------" << endl;
+  printHorizontalBorder({
+      "Preservation Status: " + preservationRecords[index].preservationStatus
+  });
 }
 
 // VIEW ALL PRESERVATION RECORDS
@@ -4972,24 +5027,27 @@ void registerFacility() {
 // DISPLAY FACILITY OR MUSEUM
 
 void displayFacility(int index) {
-
-  cout << "\n----------------------------------------" << endl;
+  printHorizontalBorder({
+      "Facility ID: " + to_string(facilities[index].facilityID),
+      "Institution Name: " + facilities[index].facilityName,
+      "Institution Type: " + facilities[index].facilityType,
+      "Location: " + facilities[index].location,
+      "Contact Person: " + facilities[index].contactPerson,
+      "Contact Number: " + facilities[index].contactNumber,
+      "Services Offered: " + facilities[index].services
+  });
 
   cout << "Facility ID: " << facilities[index].facilityID << endl;
-
   cout << "Institution Name: " << facilities[index].facilityName << endl;
-
   cout << "Institution Type: " << facilities[index].facilityType << endl;
-
   cout << "Location: " << facilities[index].location << endl;
-
   cout << "Contact Person: " << facilities[index].contactPerson << endl;
-
   cout << "Contact Number: " << facilities[index].contactNumber << endl;
-
   cout << "Services Offered: " << facilities[index].services << endl;
 
-  cout << "----------------------------------------" << endl;
+  printHorizontalBorder({
+      "Services Offered: " + facilities[index].services
+  });
 }
 
 // VIEW ALL FACILITIES AND MUSEUMS
@@ -5364,40 +5422,43 @@ void recordArtifactTransfer() {
 // DISPLAY ARTIFACT TRANSFER
 
 void displayArtifactTransfer(int index) {
+  int artifactIndex = findArtifact(transfers[index].artifactID);
+  int facilityIndex = findFacility(transfers[index].facilityID);
 
-  cout << "\n----------------------------------------" << endl;
+  printHorizontalBorder({
+      "Transfer ID: " + to_string(transfers[index].transferID),
+      "Artifact ID: " + to_string(transfers[index].artifactID),
+      "Destination Facility ID: " + to_string(transfers[index].facilityID),
+      "Destination Institution: " +
+          (facilityIndex != -1 ? facilities[facilityIndex].facilityName : ""),
+      "Transfer Date: " + transfers[index].transferDate,
+      "Transfer Purpose: " + transfers[index].transferPurpose,
+      "Transfer Status: " + transfers[index].transferStatus
+  });
 
   cout << "Transfer ID: " << transfers[index].transferID << endl;
-
   cout << "Artifact ID: " << transfers[index].artifactID << endl;
 
-  int artifactIndex = findArtifact(transfers[index].artifactID);
-
   if (artifactIndex != -1) {
-
     cout << "Artifact Name: " << artifacts[artifactIndex].artifactName << endl;
   }
 
   cout << "Destination Facility ID: " << transfers[index].facilityID << endl;
 
-  int facilityIndex = findFacility(transfers[index].facilityID);
-
   if (facilityIndex != -1) {
-
     cout << "Destination Institution: "
          << facilities[facilityIndex].facilityName << endl;
-
-    cout << "Institution Type: " << facilities[facilityIndex].facilityType
-         << endl;
+    cout << "Institution Type: "
+         << facilities[facilityIndex].facilityType << endl;
   }
 
   cout << "Transfer Date: " << transfers[index].transferDate << endl;
-
   cout << "Transfer Purpose: " << transfers[index].transferPurpose << endl;
-
   cout << "Transfer Status: " << transfers[index].transferStatus << endl;
 
-  cout << "----------------------------------------" << endl;
+  printHorizontalBorder({
+      "Transfer Purpose: " + transfers[index].transferPurpose
+  });
 }
 
 // VIEW ALL ARTIFACT TRANSFERS
@@ -5507,9 +5568,9 @@ void reportsMenu() {
 
 void generateSystemSummary() {
 
-  cout << "\n========================================" << endl;
+ printHorizontalBorder({"SYSTEM SUMMARY REPORT"});
   cout << "          SYSTEM SUMMARY REPORT" << endl;
-  cout << "========================================" << endl;
+ printHorizontalBorder({"SYSTEM SUMMARY REPORT"});
 
   cout << "\n===== RECORD TOTALS =====" << endl;
 
@@ -5527,7 +5588,7 @@ void generateSystemSummary() {
 
   cout << "Artifact Transfer Records: " << transferCount << endl;
 
-  cout << "\n========================================" << endl;
+printHorizontalBorder({"SYSTEM SUMMARY REPORT"});
 }
 
 // GENERATE EXCAVATION SITE REPORT
@@ -5540,9 +5601,9 @@ void generateSiteReport() {
     return;
   }
 
-  cout << "\n========================================" << endl;
+ printHorizontalBorder({"EXCAVATION SITE REPORT"});
   cout << "         EXCAVATION SITE REPORT" << endl;
-  cout << "========================================" << endl;
+ printHorizontalBorder({"EXCAVATION SITE REPORT"});
 
   cout << "\nTotal Registered Sites: " << siteCount << endl;
 
@@ -5566,9 +5627,9 @@ void generateArtifactReport() {
     return;
   }
 
-  cout << "\n========================================" << endl;
+ printHorizontalBorder({"ARTIFACT INVENTORY REPORT"});
   cout << "        ARTIFACT INVENTORY REPORT" << endl;
-  cout << "========================================" << endl;
+ printHorizontalBorder({"ARTIFACT INVENTORY REPORT"});
 
   cout << "\nTotal Registered Artifacts: " << artifactCount << endl;
 
@@ -5586,9 +5647,9 @@ void generateArtifactReport() {
 
 void generateActivityReport() {
 
-  cout << "\n========================================" << endl;
+ printHorizontalBorder({"ACTIVITY REPORT"});
   cout << "             ACTIVITY REPORT" << endl;
-  cout << "========================================" << endl;
+ printHorizontalBorder({"ACTIVITY REPORT"});
 
   // PRESERVATION ACTIVITIES
 
