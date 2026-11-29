@@ -4569,11 +4569,12 @@ void restorationMuseumMenu() {
     "3. Search Facility or Museum",
     "4. Update Facility Information",
     "5. Delete Facility Record",
+            
     "ARTIFACT TRANSFERS",
     "6. Record Artifact Transfer",
     "7. View All Artifact Transfers",
     "8. Search Artifact Transfer",
-    "9. Return to Main Menu"
+    "9. Return to Admin Menu"
 });
 
                 choice = readValidatedInteger("\nEnter your choice: ");
