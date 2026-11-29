@@ -1270,20 +1270,6 @@ map<string, string> rememberedInputs;
 
 // Remove Back instructions from the visible prompt.
 string cleanBackPrompt(string prompt) {
-  const string hints[] = {
-      " (0 = Back)",
-      "(0 = Back, use 0.0 for zero)",
-      " (0 = Back, use 0.0 for zero)"};
-
-  for (const string &hint : hints) {
-    size_t position = prompt.find(hint);
-
-    while (position != string::npos) {
-      prompt.erase(position, hint.length());
-      position = prompt.find(hint);
-    }
-  }
-
   return prompt;
 }
 
@@ -1655,10 +1641,7 @@ rememberedInputs.clear();
   int step = 0;
 
   printDynamicSection("REGISTER EXCAVATION SITE", {});
-  cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
-  cout << "For latitude or longitude, enter 0.0 if the coordinate is zero.\n";
-  cout << "Entering 0 without a decimal point will be treated as Back.\n";
-  cout << "At the first input, 0 returns to the site menu.\n";
+  
 
   newSite.siteID = generateSiteID();
 
@@ -1851,8 +1834,6 @@ void updateSite() {
   ExcavationSite updatedSite{};
 
   cout << "\n===== UPDATE SITE INFORMATION =====" << endl;
-  cout << "For latitude or longitude, enter 0.0 if the coordinate is zero.\n";
-  cout << "Entering 0 without a decimal point will be treated as Back.\n";
 
   while (step <= 6) {
 
