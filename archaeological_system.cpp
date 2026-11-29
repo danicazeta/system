@@ -4590,68 +4590,126 @@ void restorationMuseumMenu() {
 void registerFacility() {
 
     if (facilityCount >= MAX_FACILITIES) {
-
         cout << "\nMaximum number of facility records reached!" << endl;
         return;
     }
 
-    HeritageFacility newFacility;
-
-    int typeChoice;
+    HeritageFacility newFacility{};
 
     cout << "\n===== REGISTER FACILITY OR MUSEUM =====" << endl;
+    cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
+    cout << "At the first input, 0 returns to the Restoration and Museum Menu.\n";
 
-    cout << "\n1. Restoration Facility" << endl;
-    cout << "2. Museum" << endl;
+    int step = 0;
 
-        typeChoice = readValidatedInteger("\nSelect Institution Type: ");
+    while (step <= 5) {
 
-    if (typeChoice < 1 || typeChoice > 2) {
+        if (step == 0) {
 
-        cout << "\nInvalid selection!" << endl;
-        return;
+            cout << "\n1. Restoration Facility" << endl;
+            cout << "2. Museum" << endl;
+
+            int typeChoice =
+                readBackInteger("\nSelect Institution Type:");
+
+            if (typeChoice == 0) {
+                return;
+            }
+
+            if (typeChoice < 1 || typeChoice > 2) {
+                cout << "\nInvalid selection! Choose 1 or 2.\n";
+                continue;
+            }
+
+            if (typeChoice == 1) {
+                newFacility.facilityType = "Restoration Facility";
+            }
+            else {
+                newFacility.facilityType = "Museum";
+            }
+
+            step++;
+        }
+
+        else if (step == 1) {
+
+            newFacility.facilityName =
+                readBackText("\nEnter Institution Name:");
+
+            if (newFacility.facilityName == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 2) {
+
+            newFacility.location =
+                readBackText("\nEnter Location:");
+
+            if (newFacility.location == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 3) {
+
+            newFacility.contactPerson =
+                readValidatedName("\nEnter Contact Person:");
+
+            if (newFacility.contactPerson == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 4) {
+
+            newFacility.contactNumber =
+                readBackDigits("\nEnter Contact Number:");
+
+            if (newFacility.contactNumber == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 5) {
+
+            newFacility.services =
+                readBackText("\nEnter Services or Facilities Offered:");
+
+            if (newFacility.services == "0") {
+                step--;
+                continue;
+            }
+
+            newFacility.facilityID = nextFacilityID;
+
+            facilities[facilityCount] = newFacility;
+
+            facilityCount++;
+            nextFacilityID++;
+
+            cout << "\nInstitution successfully registered!" << endl;
+            cout << "Facility ID: " << newFacility.facilityID << endl;
+            cout << "Institution Name: " << newFacility.facilityName << endl;
+            cout << "Institution Type: " << newFacility.facilityType << endl;
+
+            return;
+        }
     }
-
-    if (typeChoice == 1) {
-        newFacility.facilityType = "Restoration Facility";
-    }
-    else {
-        newFacility.facilityType = "Museum";
-    }
-
-
-
-
-    
-
-        newFacility.facilityName =
-        readValidatedText("\nEnter Institution Name: ");
-
-    newFacility.location =
-    readValidatedDescription("Enter Location: ");
-
-    newFacility.contactPerson =
-        readValidatedName("Enter Contact Person: ");
-
-    newFacility.contactNumber =
-        readValidatedDigits("Enter Contact Number: ");
-
-    newFacility.services =
-    readValidatedDescription("Enter Services or Facilities Offered: ");
-
-    newFacility.facilityID = nextFacilityID;
-
-    facilities[facilityCount] = newFacility;
-
-    facilityCount++;
-    nextFacilityID++;
-
-    cout << "\nInstitution successfully registered!" << endl;
-
-    cout << "Facility ID: " << newFacility.facilityID << endl;
-    cout << "Institution Name: " << newFacility.facilityName << endl;
-    cout << "Institution Type: " << newFacility.facilityType << endl;
 }
+
 // DISPLAY FACILITY OR MUSEUM
 
 void displayFacility(int index) {
@@ -4720,12 +4778,17 @@ int findFacility(int id) {
 
 void searchFacility() {
 
-        int id = readValidatedInteger("\nEnter Facility ID to Search: ");
+    cout << "\n[NOTICE] Type 0 to return to the Restoration and Museum Menu.\n";
+
+    int id = readBackInteger("\nEnter Facility ID to Search:");
+
+    if (id == 0) {
+        return;
+    }
 
     int index = findFacility(id);
 
     if (index == -1) {
-
         cout << "\nFacility record not found!" << endl;
         return;
     }
@@ -4739,83 +4802,171 @@ void searchFacility() {
 
 void updateFacility() {
 
-        int id = readValidatedInteger("\nEnter Facility ID to Update: ");
-
-    int index = findFacility(id);
-
-    if (index == -1) {
-
-        cout << "\nFacility record not found!" << endl;
-        return;
-    }
-
-
-
-    
-
     cout << "\n===== UPDATE FACILITY INFORMATION =====" << endl;
+    cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
+    cout << "At the first input, 0 returns to the Restoration and Museum Menu.\n";
 
-        facilities[index].facilityName =
-        readValidatedText("Enter New Institution Name: ");
+    int step = 0;
+    int index = -1;
+    int id;
 
-    facilities[index].location =
-    readValidatedDescription("Enter New Location: ");
+    HeritageFacility updatedFacility{};
 
-    facilities[index].contactPerson =
-        readValidatedName("Enter New Contact Person: ");
+    while (step <= 5) {
 
-    facilities[index].contactNumber =
-        readValidatedDigits("Enter New Contact Number: ");
+        if (step == 0) {
 
-    facilities[index].services =
-    readValidatedDescription("Enter New Services Offered: ");
+            id = readBackInteger("\nEnter Facility ID to Update:");
 
-    cout << "\nFacility information successfully updated!" << endl;
+            if (id == 0) {
+                return;
+            }
+
+            index = findFacility(id);
+
+            if (index == -1) {
+                cout << "\nFacility record not found! Please try again.\n";
+                continue;
+            }
+
+            updatedFacility = facilities[index];
+
+            step++;
+        }
+
+        else if (step == 1) {
+
+            updatedFacility.facilityName =
+                readBackText("\nEnter New Institution Name:");
+
+            if (updatedFacility.facilityName == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 2) {
+
+            updatedFacility.location =
+                readBackText("\nEnter New Location:");
+
+            if (updatedFacility.location == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 3) {
+
+            updatedFacility.contactPerson =
+                readValidatedName("\nEnter New Contact Person:");
+
+            if (updatedFacility.contactPerson == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 4) {
+
+            updatedFacility.contactNumber =
+                readBackDigits("\nEnter New Contact Number:");
+
+            if (updatedFacility.contactNumber == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 5) {
+
+            updatedFacility.services =
+                readBackText("\nEnter New Services Offered:");
+
+            if (updatedFacility.services == "0") {
+                step--;
+                continue;
+            }
+
+            facilities[index] = updatedFacility;
+
+            cout << "\nFacility information successfully updated!" << endl;
+
+            displayFacility(index);
+
+            return;
+        }
+    }
 }
 
 // DELETE FACILITY RECORD
 
 void deleteFacility() {
 
-        int id = readValidatedInteger("\nEnter Facility ID to Delete: ");
+    cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
+    cout << "At the first input, 0 returns to the Restoration and Museum Menu.\n";
 
-    int index = findFacility(id);
+    while (true) {
 
-    if (index == -1) {
+        int id = readBackInteger("\nEnter Facility ID to Delete:");
 
-        cout << "\nFacility record not found!" << endl;
-        return;
-    }
-
-    for (int i = 0; i < transferCount; i++) {
-
-        if (transfers[i].facilityID == id) {
-
-            cout << "\nCannot delete this facility." << endl;
-            cout << "It is linked to an artifact transfer record." << endl;
-
+        if (id == 0) {
             return;
         }
-    }
 
-    bool confirmation = readValidatedConfirmation(
-    "\nAre you sure you want to delete this facility? (Y/N): "
-);
+        int index = findFacility(id);
 
-    if (confirmation) {
+        if (index == -1) {
+            cout << "\nFacility record not found! Please try again.\n";
+            continue;
+        }
+
+        bool linkedToTransfer = false;
+
+        for (int i = 0; i < transferCount; i++) {
+
+            if (transfers[i].facilityID == id) {
+                linkedToTransfer = true;
+                break;
+            }
+        }
+
+        if (linkedToTransfer) {
+            cout << "\nCannot delete this facility." << endl;
+            cout << "It is linked to an artifact transfer record." << endl;
+            return;
+        }
+
+        char confirmation = readBackConfirmation(
+            "\nAre you sure you want to delete this facility? (Y/N): "
+        );
+
+        if (confirmation == 'B') {
+            continue;
+        }
+
+        if (confirmation == 'N') {
+            cout << "\nDeletion cancelled." << endl;
+            return;
+        }
 
         for (int i = index; i < facilityCount - 1; i++) {
-
             facilities[i] = facilities[i + 1];
         }
 
         facilityCount--;
 
         cout << "\nFacility record successfully deleted!" << endl;
-    }
-    else {
 
-        cout << "\nDeletion cancelled." << endl;
+        return;
     }
 }
 
