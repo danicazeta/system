@@ -543,12 +543,18 @@ string readValidatedUsername(string prompt) {
 }
 
 
+
 string readValidatedDescription(string prompt) {
     string input;
 
     while (true) {
         cout << prompt;
         getline(cin >> ws, input);
+
+        if (input.length() > 200) {
+            cout << "Input too long! Maximum of 200 characters allowed. Please try again.\n";
+            continue;
+        }
 
         bool valid = !input.empty();
         bool hasContent = false;
@@ -583,6 +589,7 @@ string readValidatedDescription(string prompt) {
              << "and common punctuation only.\n";
     }
 }
+
 
 
 int readValidatedInteger(string prompt) {
@@ -1211,8 +1218,6 @@ bool isValidText(string input) {
     return hasContent;
 }
 
-
-
 string readValidatedText(string prompt) {
     string input;
 
@@ -1220,15 +1225,19 @@ string readValidatedText(string prompt) {
         cout << prompt;
         getline(cin, input);
 
+        if (input.length() > 200) {
+            cout << "Input too long! Maximum of 200 characters allowed. Please try again.\n";
+            continue;
+        }
+
         if (isValidText(input)) {
             return input;
         }
 
         cout << "Invalid input! Please enter letters, numbers, spaces, "
-     << "and common punctuation only.\n";
+             << "and common punctuation only.\n";
     }
 }
-
 
 double readValidatedDouble(string prompt, double minimum, double maximum) {
     string input;
@@ -1259,6 +1268,7 @@ double readValidatedDouble(string prompt, double minimum, double maximum) {
     }
 }
 
+
 string readBackText(string prompt) {
     string input;
 
@@ -1270,6 +1280,11 @@ string readBackText(string prompt) {
             return "0";
         }
 
+        if (input.length() > 200) {
+            cout << "Input too long! Maximum of 200 characters allowed. Please try again.\n";
+            continue;
+        }
+
         if (isValidText(input)) {
             return input;
         }
@@ -1278,6 +1293,7 @@ string readBackText(string prompt) {
              << "spaces, and common punctuation only.\n";
     }
 }
+
 string readBackDigits(string prompt) {
     string input;
 
