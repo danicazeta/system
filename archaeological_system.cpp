@@ -4975,116 +4975,154 @@ void deleteFacility() {
 void recordArtifactTransfer() {
 
     if (artifactCount == 0) {
-
         cout << "\nNo registered artifacts available." << endl;
         return;
     }
 
     if (facilityCount == 0) {
-
         cout << "\nNo registered facilities or museums available." << endl;
         cout << "Please register an institution first." << endl;
         return;
     }
 
     if (transferCount >= MAX_TRANSFERS) {
-
         cout << "\nMaximum number of transfer records reached!" << endl;
         return;
     }
 
-    ArtifactTransfer newTransfer;
-
-    int artifactID;
-    int facilityID;
+    ArtifactTransfer newTransfer{};
 
     cout << "\n===== RECORD ARTIFACT TRANSFER =====" << endl;
+    cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
+    cout << "At the first input, 0 returns to the Restoration and Museum Menu.\n";
 
-    cout << "\n===== REGISTERED ARTIFACTS =====" << endl;
+    int step = 0;
+    int artifactIndex = -1;
+    int facilityIndex = -1;
 
-    viewArtifacts();
+    while (step <= 4) {
 
-        artifactID = readValidatedInteger("\nEnter Artifact ID: ");
+        if (step == 0) {
 
-    int artifactIndex = findArtifact(artifactID);
+            cout << "\n===== REGISTERED ARTIFACTS =====" << endl;
+            viewArtifacts();
 
-    if (artifactIndex == -1) {
+            newTransfer.artifactID =
+                readBackInteger("\nEnter Artifact ID:");
 
-        cout << "\nArtifact not found!" << endl;
-        return;
+            if (newTransfer.artifactID == 0) {
+                return;
+            }
+
+            artifactIndex = findArtifact(newTransfer.artifactID);
+
+            if (artifactIndex == -1) {
+                cout << "\nArtifact not found! Please enter a valid Artifact ID.\n";
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 1) {
+
+            cout << "\n===== REGISTERED FACILITIES AND MUSEUMS =====" << endl;
+            viewFacilities();
+
+            newTransfer.facilityID =
+                readBackInteger("\nEnter Destination Facility ID:");
+
+            if (newTransfer.facilityID == 0) {
+                step--;
+                continue;
+            }
+
+            facilityIndex = findFacility(newTransfer.facilityID);
+
+            if (facilityIndex == -1) {
+                cout << "\nFacility not found! Please enter a valid Facility ID.\n";
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 2) {
+
+            newTransfer.transferDate =
+                readBackDate("\nEnter Transfer Date:", true);
+
+            if (newTransfer.transferDate == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 3) {
+
+            newTransfer.transferPurpose =
+                readBackText("\nEnter Transfer Purpose:");
+
+            if (newTransfer.transferPurpose == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 4) {
+
+            cout << "\n===== TRANSFER STATUS =====" << endl;
+            cout << "1. Scheduled" << endl;
+            cout << "2. In Transit" << endl;
+            cout << "3. Received" << endl;
+
+            int statusChoice =
+                readBackInteger("\nSelect Transfer Status:");
+
+            if (statusChoice == 0) {
+                step--;
+                continue;
+            }
+
+            if (statusChoice < 1 || statusChoice > 3) {
+                cout << "\nInvalid status! Please select 1, 2, or 3.\n";
+                continue;
+            }
+
+            if (statusChoice == 1) {
+                newTransfer.transferStatus = "Scheduled";
+            }
+            else if (statusChoice == 2) {
+                newTransfer.transferStatus = "In Transit";
+            }
+            else {
+                newTransfer.transferStatus = "Received";
+            }
+
+            newTransfer.transferID = nextTransferID;
+
+            transfers[transferCount] = newTransfer;
+
+            transferCount++;
+            nextTransferID++;
+
+            cout << "\nArtifact transfer successfully recorded!" << endl;
+            cout << "Transfer ID: " << newTransfer.transferID << endl;
+            cout << "Artifact Name: "
+                 << artifacts[artifactIndex].artifactName << endl;
+            cout << "Destination: "
+                 << facilities[facilityIndex].facilityName << endl;
+            cout << "Transfer Status: "
+                 << newTransfer.transferStatus << endl;
+
+            return;
+        }
     }
-
-    cout << "\n===== REGISTERED FACILITIES AND MUSEUMS =====" << endl;
-
-    viewFacilities();
-
-        facilityID = readValidatedInteger("\nEnter Destination Facility ID: ");
-
-    int facilityIndex = findFacility(facilityID);
-
-    if (facilityIndex == -1) {
-
-        cout << "\nFacility not found!" << endl;
-        return;
-    }
-
-    newTransfer.transferID = nextTransferID;
-    newTransfer.artifactID = artifactID;
-    newTransfer.facilityID = facilityID;
-
-    cout << "\nArtifact: "
-         << artifacts[artifactIndex].artifactName << endl;
-
-    cout << "Destination: "
-         << facilities[facilityIndex].facilityName << endl;
-
-
-
-    
-
-    newTransfer.transferDate =
-    readValidatedDate("\nEnter Transfer Date: ");
-
-    newTransfer.transferPurpose =
-    readValidatedDescription("Enter Transfer Purpose: ");
-
-    cout << "\n===== TRANSFER STATUS =====" << endl;
-    cout << "1. Scheduled" << endl;
-    cout << "2. In Transit" << endl;
-    cout << "3. Received" << endl;
-
-        int statusChoice =
-        readValidatedInteger("\nSelect Transfer Status: ");
-    if (statusChoice < 1 || statusChoice > 3) {
-
-        cout << "\nInvalid status! Transfer record cancelled." << endl;
-        return;
-    }
-
-    if (statusChoice == 1) {
-        newTransfer.transferStatus = "Scheduled";
-    }
-    else if (statusChoice == 2) {
-        newTransfer.transferStatus = "In Transit";
-    }
-    else {
-        newTransfer.transferStatus = "Received";
-    }
-
-    transfers[transferCount] = newTransfer;
-
-    transferCount++;
-    nextTransferID++;
-
-    cout << "\nArtifact transfer successfully recorded!" << endl;
-
-    cout << "Transfer ID: " << newTransfer.transferID << endl;
-    cout << "Artifact Name: "
-         << artifacts[artifactIndex].artifactName << endl;
-    cout << "Destination: "
-         << facilities[facilityIndex].facilityName << endl;
 }
-
 
 // DISPLAY ARTIFACT TRANSFER
 
@@ -5167,14 +5205,20 @@ int findArtifactTransfer(int id) {
 
 // SEARCH ARTIFACT TRANSFER
 
+
 void searchArtifactTransfer() {
 
-        int id = readValidatedInteger("\nEnter Transfer ID to Search: ");
+    cout << "\n[NOTICE] Type 0 to return to the Restoration and Museum Menu.\n";
+
+    int id = readBackInteger("\nEnter Transfer ID to Search:");
+
+    if (id == 0) {
+        return;
+    }
 
     int index = findArtifactTransfer(id);
 
     if (index == -1) {
-
         cout << "\nArtifact transfer record not found!" << endl;
         return;
     }
