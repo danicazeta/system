@@ -1639,47 +1639,56 @@ void searchSite() {
 
 // UPDATE SITE INFORMATION
 
+
 void updateSite() {
 
+  int step = 0;
+  int index = -1;
   string id;
+  string statusChoice;
 
-  cout << "\nEnter Site ID to Update (0 = Back): ";
-  getline(cin >> ws, id);
-
-  if (id == "0") {
-    cout << "\nReturning to site menu...\n";
-    return;
-  }
-
-  int index = findSite(id);
-
-  if (index == -1) {
-    cout << "\nExcavation site not found!" << endl;
-    return;
-  }
+  ExcavationSite updatedSite{};
 
   cout << "\n===== UPDATE SITE INFORMATION =====" << endl;
-  cout << "[NOTICE] Type 0 to return to the previous input.\n";
   cout << "For latitude or longitude, enter 0.0 if the coordinate is zero.\n";
   cout << "Entering 0 without a decimal point will be treated as Back.\n";
 
-  ExcavationSite updatedSite = sites[index];
-  int step = 0;
-
-  while (step < 6) {
+  while (step <= 6) {
 
     if (step == 0) {
+
+      id = readBackText("\nEnter Site ID to Update:");
+
+      if (id == "0") {
+        cout << "\nReturning to site menu...\n";
+        return;
+      }
+
+      index = findSite(id);
+
+      if (index == -1) {
+        cout << "\nExcavation site not found! Please try again.\n";
+        continue;
+      }
+
+      updatedSite = sites[index];
+      step++;
+    }
+
+    else if (step == 1) {
+
       updatedSite.siteName = readBackText("Enter New Site Name:");
 
       if (updatedSite.siteName == "0") {
-        cout << "\nUpdate cancelled.\n";
-        return;
+        step--;
+        continue;
       }
 
       step++;
     }
 
-    else if (step == 1) {
+    else if (step == 2) {
+
       updatedSite.location = readBackText("Enter New Location:");
 
       if (updatedSite.location == "0") {
@@ -1690,9 +1699,11 @@ void updateSite() {
       step++;
     }
 
-    else if (step == 2) {
+    else if (step == 3) {
+
       updatedSite.latitude = readBackDouble(
-          "Enter New Latitude (0 = Back, use 0.0 for zero):", -90.0, 90.0);
+          "Enter New Latitude (0 = Back, use 0.0 for zero):",
+          -90.0, 90.0);
 
       if (isnan(updatedSite.latitude)) {
         step--;
@@ -1702,9 +1713,11 @@ void updateSite() {
       step++;
     }
 
-    else if (step == 3) {
+    else if (step == 4) {
+
       updatedSite.longitude = readBackDouble(
-          "Enter New Longitude (0 = Back, use 0.0 for zero):", -180.0, 180.0);
+          "Enter New Longitude (0 = Back, use 0.0 for zero):",
+          -180.0, 180.0);
 
       if (isnan(updatedSite.longitude)) {
         step--;
@@ -1714,7 +1727,8 @@ void updateSite() {
       step++;
     }
 
-    else if (step == 4) {
+    else if (step == 5) {
+
       updatedSite.description = readBackText("Enter New Description:");
 
       if (updatedSite.description == "0") {
@@ -1725,39 +1739,41 @@ void updateSite() {
       step++;
     }
 
-    else if (step == 5) {
-      string statusChoice;
+    else if (step == 6) {
 
       cout << "\nSelect New Status:\n";
       cout << "[1] Active\n";
       cout << "[2] Inactive\n";
       cout << "[3] Completed\n";
-
       cout << "Enter Choice (0 = Back): ";
+
       getline(cin, statusChoice);
 
       if (statusChoice == "0") {
         step--;
         continue;
-      } else if (statusChoice == "1") {
+      }
+
+      if (statusChoice == "1") {
         updatedSite.status = "Active";
       } else if (statusChoice == "2") {
         updatedSite.status = "Inactive";
       } else if (statusChoice == "3") {
         updatedSite.status = "Completed";
       } else {
-        cout << "Invalid status! Please select 1, 2, or 3.\n";
+        cout << "\nInvalid status! Please select 1, 2, or 3.\n";
         continue;
       }
 
-      step++;
+      sites[index] = updatedSite;
+      saveSites();
+
+      cout << "\nSite information successfully updated!" << endl;
+      displaySite(index);
+
+      return;
     }
   }
-
-  sites[index] = updatedSite;
-  saveSites();
-
-  cout << "\nSite information successfully updated!" << endl;
 }
 
 // DELETE SITE RECORD
