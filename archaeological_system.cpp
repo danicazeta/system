@@ -3045,6 +3045,54 @@ void loadClassifications() {
 // ARTIFACT AGE ESTIMATION
 // ========================================
 
+// AGE ESTIMATION AND HISTORICAL PERIOD MENU
+void ageEstimationMenu() {
+  int choice;
+
+  do {
+    printDynamicSection(
+        "ARTIFACT AGE ESTIMATION",
+        {"1. Estimate Artifact Age",
+         "2. View All Age Estimates",
+         "3. Search Age Estimate",
+         "4. Update Age Estimate",
+         "5. Delete Age Estimate",
+         "6. Return to Main Menu"});
+
+    choice = readValidatedInteger("\nEnter your choice: ");
+
+    switch (choice) {
+    case 1:
+      estimateArtifactAge();
+      break;
+
+    case 2:
+      viewAgeEstimates();
+      break;
+
+    case 3:
+      searchAgeEstimate();
+      break;
+
+    case 4:
+      updateAgeEstimate();
+      break;
+
+    case 5:
+      deleteAgeEstimate();
+      break;
+
+    case 6:
+      cout << "\nReturning to Main Menu..." << endl;
+      break;
+
+    default:
+      cout << "\nInvalid choice!" << endl;
+    }
+
+  } while (choice != 6);
+}
+
 // FORMAT ARTIFACT RECORD ID
 string formatAgeRecordID(bool isRegistered, int id) {
   string prefix = isRegistered ? "ART-" : "UNR-";
