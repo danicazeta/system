@@ -1254,6 +1254,59 @@ double readValidatedDouble(string prompt, double minimum, double maximum) {
     }
 }
 
+string readBackText(string prompt) {
+    string input;
+
+    while (true) {
+        cout << prompt << " (0 = Back): ";
+        getline(cin, input);
+
+        if (input == "0") {
+            return "0";
+        }
+
+        if (isValidText(input)) {
+            return input;
+        }
+
+        cout << "Invalid input! Please enter letters, numbers, "
+             << "spaces, and common punctuation only.\n";
+    }
+}
+
+
+double readBackDouble(string prompt, double minimum, double maximum) {
+    string input;
+    double number;
+
+    while (true) {
+        cout << prompt << " (0 = Back): ";
+        getline(cin, input);
+
+        if (input == "0") {
+            return numeric_limits<double>::quiet_NaN();
+        }
+
+        try {
+            size_t position;
+            number = stod(input, &position);
+
+            if (position == input.length() &&
+                isfinite(number) &&
+                number >= minimum &&
+                number <= maximum) {
+                return number;
+            }
+        }
+        catch (...) {
+            // Invalid number.
+        }
+
+        cout << "Invalid input! Please enter a valid number "
+             << "within the allowed range.\n";
+    }
+}
+
 // REGISTER NEW EXCAVATION SITE
 // GENERATE UNIQUE 8-CHARACTER EXCAVATION SITE ID
 
@@ -1301,75 +1354,126 @@ void registerSite() {
     }
 
     ExcavationSite newSite;
+    int step = 0;
 
     printDynamicSection("REGISTER EXCAVATION SITE", {});
+    cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
+    cout << "At the first input, 0 returns to the site menu.\n";
+
     newSite.siteID = generateSiteID();
 
-    newSite.siteName = readValidatedText("Enter Site Name: ");
+    while (step < 6) {
 
-    newSite.location = readValidatedText("Enter Location: ");
+        if (step == 0) {
+            newSite.siteName = readBackText("Enter Site Name:");
 
-    newSite.latitude = readValidatedDouble(
-        "Enter Latitude: ", -90.0, 90.0
-    );
+            if (newSite.siteName == "0") {
+                cout << "\nReturning to site menu...\n";
+                return;
+            }
 
-    newSite.longitude = readValidatedDouble(
-        "Enter Longitude: ", -180.0, 180.0
-    );
-
-    newSite.description = readValidatedText("Enter Description: ");
-
-    cout << "\nSelect Site Status:\n";
-    cout << "[1] Active\n";
-    cout << "[2] Inactive\n";
-    cout << "[3] Completed\n";
-
-    string statusChoice;
-
-    while (true) {
-        cout << "Enter Choice: ";
-        getline(cin, statusChoice);
-
-        if (statusChoice == "1") {
-            newSite.status = "Active";
-            break;
+            step++;
         }
-        else if (statusChoice == "2") {
-            newSite.status = "Inactive";
-            break;
+
+        else if (step == 1) {
+            newSite.location = readBackText("Enter Location:");
+
+            if (newSite.location == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
         }
-        else if (statusChoice == "3") {
-            newSite.status = "Completed";
-            break;
+
+        else if (step == 2) {
+            newSite.latitude = readBackDouble(
+                "Enter Latitude:", -90.0, 90.0
+            );
+
+            if (isnan(newSite.latitude)) {
+                step--;
+                continue;
+            }
+
+            step++;
         }
-        else {
-            cout << "Invalid choice! Please select 1, 2, or 3.\n";
+
+        else if (step == 3) {
+            newSite.longitude = readBackDouble(
+                "Enter Longitude:", -180.0, 180.0
+            );
+
+            if (isnan(newSite.longitude)) {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 4) {
+            newSite.description =
+                readBackText("Enter Description:");
+
+            if (newSite.description == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 5) {
+            string statusChoice;
+
+            cout << "\nSelect Site Status:\n";
+            cout << "[1] Active\n";
+            cout << "[2] Inactive\n";
+            cout << "[3] Completed\n";
+
+            cout << "Enter Choice (0 = Back): ";
+            getline(cin, statusChoice);
+
+            if (statusChoice == "0") {
+                step--;
+                continue;
+            }
+            else if (statusChoice == "1") {
+                newSite.status = "Active";
+            }
+            else if (statusChoice == "2") {
+                newSite.status = "Inactive";
+            }
+            else if (statusChoice == "3") {
+                newSite.status = "Completed";
+            }
+            else {
+                cout << "Invalid choice! Please select 1, 2, or 3.\n";
+                continue;
+            }
+
+            step++;
         }
     }
 
     sites[siteCount] = newSite;
-
     siteCount++;
 
-    // Save the updated site records.
-saveSites();
-    
+    saveSites();
 
     printDynamicSection("EXCAVATION SITE REGISTERED SUCCESSFULLY!", {
-    "Site ID: " + newSite.siteID,
-    "Site Name: " + newSite.siteName,
-    "Location: " + newSite.location,
-    "Latitude: " + to_string(newSite.latitude),
-    "Longitude: " + to_string(newSite.longitude),
-    "Description: " + newSite.description,
-    "Status: " + newSite.status
-});
+        "Site ID: " + newSite.siteID,
+        "Site Name: " + newSite.siteName,
+        "Location: " + newSite.location,
+        "Latitude: " + to_string(newSite.latitude),
+        "Longitude: " + to_string(newSite.longitude),
+        "Description: " + newSite.description,
+        "Status: " + newSite.status
+    });
 }
 
-// VIEW ALL EXCAVATION SITES
-
-
-    
+// VIEW ALL EXCAVATION SITES    
 void displaySite(int index) {
 
     if (index < 0 || index >= siteCount) {
@@ -1454,8 +1558,13 @@ void updateSite() {
 
     string id;
 
-    cout << "\nEnter Site ID to Update: ";
+    cout << "\nEnter Site ID to Update (0 = Back): ";
     getline(cin >> ws, id);
+
+    if (id == "0") {
+        cout << "\nReturning to site menu...\n";
+        return;
+    }
 
     int index = findSite(id);
 
@@ -1465,57 +1574,114 @@ void updateSite() {
     }
 
     cout << "\n===== UPDATE SITE INFORMATION =====" << endl;
+    cout << "[NOTICE] Type 0 to return to the previous input.\n";
 
-    sites[index].siteName =
-    readValidatedText("Enter New Site Name: ");
+    ExcavationSite updatedSite = sites[index];
+    int step = 0;
 
-    sites[index].location =
-        readValidatedText("Enter New Location: ");
+    while (step < 6) {
 
-    sites[index].latitude = readValidatedDouble(
-        "Enter New Latitude: ", -90.0, 90.0
-    );
+        if (step == 0) {
+            updatedSite.siteName =
+                readBackText("Enter New Site Name:");
 
-    sites[index].longitude = readValidatedDouble(
-        "Enter New Longitude: ", -180.0, 180.0
-    );
+            if (updatedSite.siteName == "0") {
+                cout << "\nUpdate cancelled.\n";
+                return;
+            }
 
-    sites[index].description =
-        readValidatedText("Enter New Description: ");
-
-    cout << "\nSelect New Status" << endl;
-    cout << "1. Active" << endl;
-    cout << "2. Inactive" << endl;
-    cout << "3. Completed" << endl;
-
-    int statusChoice;
-
-    do {
-        statusChoice = readValidatedInteger("Enter choice: ");
-
-        if (statusChoice < 1 || statusChoice > 3) {
-            cout << "Invalid status! Please select 1, 2, or 3.\n";
+            step++;
         }
 
-    } while (statusChoice < 1 || statusChoice > 3);
+        else if (step == 1) {
+            updatedSite.location =
+                readBackText("Enter New Location:");
 
-    switch (statusChoice) {
-        case 1:
-            sites[index].status = "Active";
-            break;
+            if (updatedSite.location == "0") {
+                step--;
+                continue;
+            }
 
-        case 2:
-            sites[index].status = "Inactive";
-            break;
+            step++;
+        }
 
-        case 3:
-            sites[index].status = "Completed";
-            break;
+        else if (step == 2) {
+            updatedSite.latitude = readBackDouble(
+                "Enter New Latitude:", -90.0, 90.0
+            );
+
+            if (isnan(updatedSite.latitude)) {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 3) {
+            updatedSite.longitude = readBackDouble(
+                "Enter New Longitude:", -180.0, 180.0
+            );
+
+            if (isnan(updatedSite.longitude)) {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 4) {
+            updatedSite.description =
+                readBackText("Enter New Description:");
+
+            if (updatedSite.description == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 5) {
+            string statusChoice;
+
+            cout << "\nSelect New Status:\n";
+            cout << "[1] Active\n";
+            cout << "[2] Inactive\n";
+            cout << "[3] Completed\n";
+
+            cout << "Enter Choice (0 = Back): ";
+            getline(cin, statusChoice);
+
+            if (statusChoice == "0") {
+                step--;
+                continue;
+            }
+            else if (statusChoice == "1") {
+                updatedSite.status = "Active";
+            }
+            else if (statusChoice == "2") {
+                updatedSite.status = "Inactive";
+            }
+            else if (statusChoice == "3") {
+                updatedSite.status = "Completed";
+            }
+            else {
+                cout << "Invalid status! Please select 1, 2, or 3.\n";
+                continue;
+            }
+
+            step++;
+        }
     }
 
+    sites[index] = updatedSite;
+    saveSites();
+
     cout << "\nSite information successfully updated!" << endl;
-saveSites();
 }
+
 // DELETE SITE RECORD
 
 void deleteSite() {
