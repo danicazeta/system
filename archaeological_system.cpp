@@ -22,23 +22,24 @@ private:
   string previousScreen;
 
 public:
-  void showScreen(const string &currentScreen) {
-    cout.flush();
+  
+void showScreen(const string &currentScreen) {
+  cout.flush();
 
-    // Clear the terminal and its scrollback.
-    cout << "\033[3J\033[2J\033[H";
+  // Clear the terminal and its scrollback.
+  cout << "\033[3J\033[2J\033[H";
 
-    // Display only the immediately previous screen.
-    if (!previousScreen.empty()) {
-      cout << previousScreen;
-    }
+  // Display the previous screen only if it is different.
+  if (!previousScreen.empty() && previousScreen != currentScreen) {
+    cout << previousScreen;
+  }
 
-    // Display the current screen.
-    cout << currentScreen;
-    cout.flush();
+  // Display the current screen.
+  cout << currentScreen;
+  cout.flush();
 
-    // Save only the current screen for the next transition.
-    previousScreen = currentScreen;
+  // Save the current screen for the next transition.
+  previousScreen = currentScreen;
   }
 };
 
