@@ -1,3 +1,14 @@
+#include <map>
+#include <cstdio>
+
+#ifdef _WIN32
+#include <conio.h>
+#include <io.h>
+#else
+#include <termios.h>
+#include <unistd.h>
+#endif
+
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -1253,12 +1264,205 @@ double readValidatedDouble(string prompt, double minimum, double maximum) {
   }
 }
 
+
+// REMEMBER PREVIOUS INPUTS FOR BACK NAVIGATION
+map<string, string> rememberedInputs;
+
+// Remove Back instructions from the visible prompt.
+string cleanBackPrompt(string prompt) {
+  const string hints[] = {
+      " (0 = Back)",
+      "(0 = Back, use 0.0 for zero)",
+      " (0 = Back, use 0.0 for zero)"};
+
+  for (const string &hint : hints) {
+    size_t position = prompt.find(hint);
+
+    while (position != string::npos) {
+      prompt.erase(position, hint.length());
+      position = prompt.find(hint);
+    }
+  }
+
+  return prompt;
+}
+
+// Read one keyboard key without displaying typed characters automatically.
+int readEditableKey() {
+#ifdef _WIN32
+  int key = _getch();
+
+  if (key == 0 || key == 224) {
+    int specialKey = _getch();
+
+    switch (specialKey) {
+    case 75: return 1001; // Left
+    case 77: return 1002; // Right
+    case 71: return 1003; // Home
+    case 79: return 1004; // End
+    case 83: return 1005; // Delete
+    default: return 0;
+    }
+  }
+
+  return key;
+#else
+  char key;
+  if (read(STDIN_FILENO, &key, 1) != 1) {
+    return -1;
+  }
+
+  if (key == '\033') {
+    char sequence[2];
+
+    if (read(STDIN_FILENO, &sequence[0], 1) != 1 ||
+        read(STDIN_FILENO, &sequence[1], 1) != 1) {
+      return 0;
+    }
+
+    if (sequence[0] == '[') {
+      switch (sequence[1]) {
+      case 'D': return 1001; // Left
+      case 'C': return 1002; // Right
+      case 'H': return 1003; // Home
+      case 'F': return 1004; // End
+      case '3': {
+        char ending;
+        read(STDIN_FILENO, &ending, 1);
+        return ending == '~' ? 1005 : 0; // Delete
+      }
+      }
+    }
+
+    return 0;
+  }
+
+  if (key == 1) return 1003; // Ctrl+A: Home
+  if (key == 5) return 1004; // Ctrl+E: End
+
+  return static_cast<unsigned char>(key);
+#endif
+}
+
+// Editable console input with remembered answers.
+string readEditableLine(string prompt) {
+  prompt = cleanBackPrompt(prompt);
+
+  string input = rememberedInputs[prompt];
+  size_t cursor = input.length();
+
+#ifdef _WIN32
+  bool interactive = _isatty(_fileno(stdin));
+#else
+  bool interactive = isatty(STDIN_FILENO);
+#endif
+
+  // Fallback for non-interactive input.
+  if (!interactive) {
+    cout << prompt;
+    getline(cin, input);
+
+    if (input != "0") {
+      rememberedInputs[prompt] = input;
+    }
+
+    return input;
+  }
+
+#ifndef _WIN32
+  termios originalSettings;
+  tcgetattr(STDIN_FILENO, &originalSettings);
+
+  termios rawSettings = originalSettings;
+  rawSettings.c_lflag &= ~(ICANON | ECHO);
+  rawSettings.c_cc[VMIN] = 1;
+  rawSettings.c_cc[VTIME] = 0;
+
+  tcsetattr(STDIN_FILENO, TCSANOW, &rawSettings);
+#endif
+
+  auto redraw = [&]() {
+    cout << "\r\033[2K" << prompt << input;
+    size_t charactersAfterCursor = input.length() - cursor;
+
+    if (charactersAfterCursor > 0) {
+      cout << "\033[" << charactersAfterCursor << "D";
+    }
+
+    cout.flush();
+  };
+
+  redraw();
+
+  while (true) {
+    int key = readEditableKey();
+
+    if (key == -1) {
+      break;
+    }
+
+    if (key == '\r' || key == '\n') {
+      cout << "\r\033[2K";
+
+      if (input == "0") {
+#ifndef _WIN32
+        tcsetattr(STDIN_FILENO, TCSANOW, &originalSettings);
+#endif
+        return "0";
+      }
+
+      rememberedInputs[prompt] = input;
+
+#ifndef _WIN32
+      tcsetattr(STDIN_FILENO, TCSANOW, &originalSettings);
+#endif
+
+      cout << prompt << input << '\n';
+      return input;
+    }
+
+    if (key == 8 || key == 127) {
+      if (cursor > 0) {
+        input.erase(cursor - 1, 1);
+        cursor--;
+      }
+    } else if (key == 1001) {
+      if (cursor > 0) cursor--;
+    } else if (key == 1002) {
+      if (cursor < input.length()) cursor++;
+    } else if (key == 1003) {
+      cursor = 0;
+    } else if (key == 1004) {
+      cursor = input.length();
+    } else if (key == 1005) {
+      if (cursor < input.length()) {
+        input.erase(cursor, 1);
+      }
+    } else if (key == 21) {
+      input.clear();
+      cursor = 0;
+    } else if (key >= 32 && key <= 126) {
+      if (input.length() < 200) {
+        input.insert(input.begin() + cursor, static_cast<char>(key));
+        cursor++;
+      }
+    }
+
+    redraw();
+  }
+
+#ifndef _WIN32
+  tcsetattr(STDIN_FILENO, TCSANOW, &originalSettings);
+#endif
+
+  return input;
+}
+
 string readBackText(string prompt) {
   string input;
 
   while (true) {
-    cout << prompt << " (0 = Back): ";
-    getline(cin, input);
+    input = readEditableLine(prompt);
 
     if (input == "0") {
       return "0";
@@ -1283,8 +1487,7 @@ string readBackDigits(string prompt) {
   string input;
 
   while (true) {
-    cout << prompt << " (0 = Back): ";
-    getline(cin >> ws, input);
+    input = readEditableLine(prompt);
 
     if (input == "0") {
       return "0";
@@ -1311,8 +1514,7 @@ string readBackWords(string prompt) {
   string input;
 
   while (true) {
-    cout << prompt << " (0 = Back): ";
-    getline(cin >> ws, input);
+    input = readEditableLine(prompt);
 
     if (input == "0") {
       return "0";
@@ -1334,8 +1536,7 @@ string readBackWords(string prompt) {
       return input;
     }
 
-    cout
-        << "Invalid input! Please enter words using letters and spaces only.\n";
+    cout << "Invalid input! Please enter words using letters and spaces only.\n";
   }
 }
 
@@ -1343,8 +1544,7 @@ int readBackInteger(string prompt) {
   string input;
 
   while (true) {
-    cout << prompt << " (0 = Back): ";
-    getline(cin >> ws, input);
+    input = readEditableLine(prompt);
 
     if (input == "0") {
       return 0;
@@ -1382,8 +1582,7 @@ double readBackDouble(string prompt, double minimum, double maximum) {
   double number;
 
   while (true) {
-    cout << prompt << " (0 = Back): ";
-    getline(cin, input);
+    input = readEditableLine(prompt);
 
     if (input == "0") {
       return numeric_limits<double>::quiet_NaN();
@@ -1393,8 +1592,8 @@ double readBackDouble(string prompt, double minimum, double maximum) {
       size_t position;
       number = stod(input, &position);
 
-      if (position == input.length() && isfinite(number) && number >= minimum &&
-          number <= maximum) {
+      if (position == input.length() && isfinite(number) &&
+          number >= minimum && number <= maximum) {
         return number;
       }
     } catch (...) {
@@ -1405,6 +1604,7 @@ double readBackDouble(string prompt, double minimum, double maximum) {
          << "within the allowed range.\n";
   }
 }
+
 
 // REGISTER NEW EXCAVATION SITE
 // GENERATE UNIQUE 8-CHARACTER EXCAVATION SITE ID
