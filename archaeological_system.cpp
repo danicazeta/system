@@ -3181,15 +3181,13 @@ vector<int> detectHistoricalPeriods(string description) {
 }
 
 // CHECK AND DISPLAY DESCRIPTION VALIDATION
-bool validateArtifactDescription(string description,
-                                 vector<int> &matches) {
+bool validateArtifactDescription(string description,vector<int> &matches) {
   matches = detectHistoricalPeriods(description);
 
   if (matches.empty()) {
-    cout << "\nInvalid description for age estimation." << endl;
-    cout << "The description must contain at least one recognized "
-            "historical reference or keyword."
-         << endl;
+    cout << "\nThe system couldn't estimate the artifact's age "
+            "based on the description provided."
+     << endl;
     return false;
   }
 
