@@ -1278,6 +1278,65 @@ string readBackText(string prompt) {
              << "spaces, and common punctuation only.\n";
     }
 }
+string readBackDigits(string prompt) {
+    string input;
+
+    while (true) {
+        cout << prompt << " (0 = Back): ";
+        getline(cin >> ws, input);
+
+        if (input == "0") {
+            return "0";
+        }
+
+        bool valid = (input.length() == 11);
+
+        for (char c : input) {
+            if (!isdigit(static_cast<unsigned char>(c))) {
+                valid = false;
+                break;
+            }
+        }
+
+        if (valid) {
+            return input;
+        }
+
+        cout << "Invalid input! Please enter exactly 11 digits only.\n";
+    }
+}
+
+string readBackWords(string prompt) {
+    string input;
+
+    while (true) {
+        cout << prompt << " (0 = Back): ";
+        getline(cin >> ws, input);
+
+        if (input == "0") {
+            return "0";
+        }
+
+        bool valid = !input.empty();
+        bool hasLetter = false;
+
+        for (char c : input) {
+            if (isalpha(static_cast<unsigned char>(c))) {
+                hasLetter = true;
+            }
+            else if (c != ' ') {
+                valid = false;
+                break;
+            }
+        }
+
+        if (valid && hasLetter) {
+            return input;
+        }
+
+        cout << "Invalid input! Please enter words using letters and spaces only.\n";
+    }
+}
 
 int readBackInteger(string prompt) {
     string input;
@@ -3597,14 +3656,15 @@ void ExcavationTeamManagement() {
     do {
 
         printDynamicSection("EXCAVATION TEAM MANAGEMENT", {
-    "[1] Register Team Member",
-    "[2] View Team Members",
-    "[3] Update Team Member",
-    "[4] Delete Team Member",
-    "[5] Return to User Menu"
-});
+            "[1] Register Team Member",
+            "[2] View Team Members",
+            "[3] Search Team Member",
+            "[4] Update Team Member",
+            "[5] Delete Team Member",
+            "[6] Return to User Menu"
+        });
 
-                choice = readValidatedInteger("\nEnter your choice: ");
+        choice = readValidatedInteger("\nEnter your choice: ");
 
         switch (choice) {
 
@@ -3617,14 +3677,18 @@ void ExcavationTeamManagement() {
                 break;
 
             case 3:
-                updateTeamMember();
+                searchTeamMember();
                 break;
 
             case 4:
-                deleteTeamMember();
+                updateTeamMember();
                 break;
 
             case 5:
+                deleteTeamMember();
+                break;
+
+            case 6:
                 cout << "Returning to User Menu...\n";
                 break;
 
@@ -3632,44 +3696,92 @@ void ExcavationTeamManagement() {
                 cout << "Invalid Choice. Please Try Again.\n";
         }
 
-    } while (choice != 5);
+    } while (choice != 6);
 }
 
 void registerTeamMember() {
 
-    ExcavationTeam member;
+    ExcavationTeam member{};
 
-    cout << "\n===== REGISTER TEAM MEMBER =====\n";
+    cout << "\n===== REGISTER TEAM MEMBER =====" << endl;
+    cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
+    cout << "At the first input, 0 returns to the Team Management Menu.\n";
 
-        member.memberName = readValidatedName("Enter Member Name: ");
+    int step = 0;
 
-    member.contactInformation =
-        readValidatedDigits("Enter Contact Information: ");
+    while (step <= 3) {
 
-    member.assignedRole = readValidatedWords("Enter Assigned Role: ");
+        if (step == 0) {
 
-    cout << "\n===== AVAILABLE EXCAVATION SITES =====\n";
-viewSites();
+            member.memberName =
+                readValidatedName("Enter Member Name:");
 
-cout << "Enter Excavation Site ID: ";
-getline(cin >> ws, member.siteID);
+            if (member.memberName == "0") {
+                return;
+            }
 
-if (findSite(member.siteID) == -1) {
-    cout << "Invalid Site ID! Registration cancelled.\n";
-    return;
-}
+            step++;
+        }
 
-    member.teamMemberID = string("TM") +
-    (nextTeamID < 10 ? "00" :
-    nextTeamID < 100 ? "0" : "") +
-    to_string(nextTeamID);
+        else if (step == 1) {
 
-    nextTeamID++;
+            member.contactInformation =
+                readBackDigits("Enter Contact Information:");
 
-    excavationTeam.push_back(member);
+            if (member.contactInformation == "0") {
+                step--;
+                continue;
+            }
 
-    cout << "\nTeam Member Successfully Registered!\n";
-    cout << "Team Member ID: " << member.teamMemberID << endl;
+            step++;
+        }
+
+        else if (step == 2) {
+
+            member.assignedRole =
+                readBackWords("Enter Assigned Role:");
+
+            if (member.assignedRole == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 3) {
+
+            cout << "\n===== AVAILABLE EXCAVATION SITES =====" << endl;
+            viewSites();
+
+            member.siteID =
+                readBackText("\nEnter Excavation Site ID:");
+
+            if (member.siteID == "0") {
+                step--;
+                continue;
+            }
+
+            if (findSite(member.siteID) == -1) {
+                cout << "\nInvalid Site ID! Please enter an existing site ID.\n";
+                continue;
+            }
+
+            member.teamMemberID = string("TM") +
+                (nextTeamID < 10 ? "00" :
+                nextTeamID < 100 ? "0" : "") +
+                to_string(nextTeamID);
+
+            nextTeamID++;
+
+            excavationTeam.push_back(member);
+
+            cout << "\nTeam Member Successfully Registered!\n";
+            cout << "Team Member ID: " << member.teamMemberID << endl;
+
+            return;
+        }
+    }
 }
 
 void viewTeamMembers() {
@@ -3714,65 +3826,184 @@ int findExcavationTeamMember(string id) {
     return -1;
 }
 
+void searchTeamMember() {
 
-void updateTeamMember() {
+    cout << "\n[NOTICE] Type 0 to return to the Team Management Menu.\n";
 
-    string id;
+    string id = readBackText("\nEnter Team Member ID to Search:");
 
-    cout << "\nEnter Team Member ID: ";
-    getline(cin, id);
+    if (id == "0") {
+        return;
+    }
 
     int index = findExcavationTeamMember(id);
 
     if (index == -1) {
-        cout << "Team Member Not Found.\n";
+        cout << "\nTeam Member Not Found.\n";
         return;
     }
 
-    cout << "\n===== AVAILABLE EXCAVATION SITES =====\n";
-    viewSites();
+    cout << "\n===== TEAM MEMBER RECORD FOUND =====" << endl;
 
-    string newSiteID;
+    cout << "\nTeam Member ID: "
+         << excavationTeam[index].teamMemberID;
 
-    cout << "Enter New Excavation Site ID: ";
-    getline(cin >> ws, newSiteID);
+    cout << "\nMember Name: "
+         << excavationTeam[index].memberName;
 
-    if (findSite(newSiteID) == -1) {
-        cout << "Invalid Site ID! Update cancelled.\n";
-        return;
-    }
+    cout << "\nContact Information: "
+         << excavationTeam[index].contactInformation;
 
-    excavationTeam[index].memberName =
-        readValidatedName("Enter New Member Name: ");
+    cout << "\nAssigned Role: "
+         << excavationTeam[index].assignedRole;
 
-    excavationTeam[index].contactInformation =
-        readValidatedDigits("Enter New Contact Information: ");
+    cout << "\nExcavation Site ID: "
+         << excavationTeam[index].siteID;
 
-    excavationTeam[index].assignedRole =
-        readValidatedWords("Enter New Assigned Role: ");
-
-    excavationTeam[index].siteID = newSiteID;
-
-    cout << "\nTeam Member Record Successfully Updated!\n";
+    cout << "\n----------------------------------\n";
 }
 
-void deleteTeamMember() {
+//UPDATE TEAM MEMBERS
+void updateTeamMember() {
+
+    cout << "\n===== UPDATE TEAM MEMBER =====" << endl;
+    cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
+    cout << "At the first input, 0 returns to the Team Management Menu.\n";
+
+    int step = 0;
+    int index = -1;
 
     string id;
+    ExcavationTeam updatedMember{};
 
-    cout << "\nEnter Team Member ID: ";
-    getline(cin, id);
+    while (step <= 4) {
 
-    int index = findExcavationTeamMember(id);
+        if (step == 0) {
 
-    if (index == -1) {
-        cout << "Team Member Not Found.\n";
+            id = readBackText("\nEnter Team Member ID to Update:");
+
+            if (id == "0") {
+                return;
+            }
+
+            index = findExcavationTeamMember(id);
+
+            if (index == -1) {
+                cout << "\nTeam Member Not Found.\n";
+                continue;
+            }
+
+            updatedMember = excavationTeam[index];
+
+            step++;
+        }
+
+        else if (step == 1) {
+
+            updatedMember.memberName =
+                readValidatedName("Enter New Member Name:");
+
+            if (updatedMember.memberName == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 2) {
+
+            updatedMember.contactInformation =
+                readBackDigits("Enter New Contact Information:");
+
+            if (updatedMember.contactInformation == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 3) {
+
+            updatedMember.assignedRole =
+                readBackWords("Enter New Assigned Role:");
+
+            if (updatedMember.assignedRole == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 4) {
+
+            cout << "\n===== AVAILABLE EXCAVATION SITES =====" << endl;
+            viewSites();
+
+            updatedMember.siteID =
+                readBackText("\nEnter New Excavation Site ID:");
+
+            if (updatedMember.siteID == "0") {
+                step--;
+                continue;
+            }
+
+            if (findSite(updatedMember.siteID) == -1) {
+                cout << "\nInvalid Site ID! Please enter an existing site ID.\n";
+                continue;
+            }
+
+            excavationTeam[index] = updatedMember;
+
+            cout << "\nTeam Member Record Successfully Updated!\n";
+
+            return;
+        }
+    }
+}
+
+//DELETE TEAM MEMBERS
+void deleteTeamMember() {
+
+    cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
+    cout << "At the first input, 0 returns to the Team Management Menu.\n";
+
+    while (true) {
+
+        string id = readBackText("\nEnter Team Member ID to Delete:");
+
+        if (id == "0") {
+            return;
+        }
+
+        int index = findExcavationTeamMember(id);
+
+        if (index == -1) {
+            cout << "\nTeam Member Not Found.\n";
+            continue;
+        }
+
+        char confirmation = readBackConfirmation(
+            "\nAre you sure you want to delete this team member? (Y/N): "
+        );
+
+        if (confirmation == 'B') {
+            continue;
+        }
+
+        if (confirmation == 'N') {
+            cout << "\nDeletion cancelled.\n";
+            return;
+        }
+
+        excavationTeam.erase(excavationTeam.begin() + index);
+
+        cout << "\nTeam Member Record Successfully Deleted!\n";
+
         return;
     }
-
-    excavationTeam.erase(excavationTeam.begin() + index);
-
-    cout << "\nTeam Member Record Successfully Deleted!\n";
 }
 
 
