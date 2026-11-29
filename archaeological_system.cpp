@@ -4065,100 +4065,162 @@ void preservationMenu() {
 void addPreservationRecord() {
 
     if (artifactCount == 0) {
-
         cout << "\nNo registered artifacts available." << endl;
         cout << "Please register an artifact first." << endl;
         return;
     }
 
     if (preservationCount >= MAX_PRESERVATION) {
-
         cout << "\nMaximum number of preservation records reached!" << endl;
         return;
     }
 
-    PreservationRecord newRecord;
-
-    int artifactID;
+    PreservationRecord newRecord{};
 
     cout << "\n===== ADD PRESERVATION RECORD =====" << endl;
+    cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
+    cout << "At the first input, 0 returns to the Preservation Management Menu.\n";
 
-    cout << "\n===== REGISTERED ARTIFACTS =====" << endl;
+    int step = 0;
 
-    viewArtifacts();
+    while (step <= 6) {
 
-        artifactID = readValidatedInteger("\nEnter Artifact ID: ");
-    
+        if (step == 0) {
 
-    int artifactIndex = findArtifact(artifactID);
+            cout << "\n===== REGISTERED ARTIFACTS =====" << endl;
+            viewArtifacts();
 
-    if (artifactIndex == -1) {
+            int artifactID = readBackInteger("\nEnter Artifact ID:");
 
-        cout << "\nArtifact not found!" << endl;
-        return;
+            if (artifactID == 0) {
+                return;
+            }
+
+            int artifactIndex = findArtifact(artifactID);
+
+            if (artifactIndex == -1) {
+                cout << "\nArtifact not found! Please try again.\n";
+                continue;
+            }
+
+            newRecord.artifactID = artifactID;
+            newRecord.preservationID = nextPreservationID;
+
+            cout << "\nArtifact Name: "
+                 << artifacts[artifactIndex].artifactName << endl;
+
+            step++;
+        }
+
+        else if (step == 1) {
+
+            newRecord.preservationActivity =
+                readBackText("\nEnter Preservation Activity:");
+
+            if (newRecord.preservationActivity == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 2) {
+
+            newRecord.preservationMethod =
+                readBackText("\nEnter Preservation Method:");
+
+            if (newRecord.preservationMethod == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 3) {
+
+            newRecord.responsiblePerson =
+                readValidatedName("\nEnter Responsible Person:");
+
+            if (newRecord.responsiblePerson == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 4) {
+
+            newRecord.preservationDate =
+                readBackDate("\nEnter Preservation Date:");
+
+            if (newRecord.preservationDate == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 5) {
+
+            newRecord.nextMonitoringDate =
+                readBackDate("\nEnter Next Monitoring Date:", true);
+
+            if (newRecord.nextMonitoringDate == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 6) {
+
+            cout << "\n===== PRESERVATION STATUS =====" << endl;
+            cout << "1. Planned" << endl;
+            cout << "2. Ongoing" << endl;
+            cout << "3. Completed" << endl;
+
+            int statusChoice =
+                readBackInteger("\nSelect Preservation Status:");
+
+            if (statusChoice == 0) {
+                step--;
+                continue;
+            }
+
+            if (statusChoice < 1 || statusChoice > 3) {
+                cout << "\nInvalid status selection! Choose from 1 to 3.\n";
+                continue;
+            }
+
+            if (statusChoice == 1) {
+                newRecord.preservationStatus = "Planned";
+            }
+            else if (statusChoice == 2) {
+                newRecord.preservationStatus = "Ongoing";
+            }
+            else {
+                newRecord.preservationStatus = "Completed";
+            }
+
+            preservationRecords[preservationCount] = newRecord;
+
+            preservationCount++;
+            nextPreservationID++;
+
+            cout << "\nPreservation record successfully added!" << endl;
+            cout << "Preservation ID: "
+                 << newRecord.preservationID << endl;
+            cout << "Artifact ID: "
+                 << newRecord.artifactID << endl;
+
+            return;
+        }
     }
-
-    newRecord.artifactID = artifactID;
-
-    newRecord.preservationID = nextPreservationID;
-
-    cout << "\nArtifact Name: "
-         << artifacts[artifactIndex].artifactName << endl;
-
-
-
-    
-
-    newRecord.preservationActivity =
-    readValidatedDescription("\nEnter Preservation Activity: ");
-
-newRecord.preservationMethod =
-    readValidatedDescription("Enter Preservation Method: ");
-        newRecord.responsiblePerson =
-        readValidatedName("Enter Responsible Person: ");
-
-    newRecord.preservationDate =
-    readValidatedDate("Enter Preservation Date: ");
-
-newRecord.nextMonitoringDate =
-    readValidatedDate("Enter Next Monitoring Date: ", true);
-
-    cout << "\n===== PRESERVATION STATUS =====" << endl;
-    cout << "1. Planned" << endl;
-    cout << "2. Ongoing" << endl;
-    cout << "3. Completed" << endl;
-
-        int statusChoice =
-        readValidatedInteger("\nSelect Preservation Status: ");
-
-    if (statusChoice < 1 || statusChoice > 3) {
-
-        cout << "\nInvalid status selection! Record cancelled." << endl;
-        return;
-    }
-
-    if (statusChoice == 1) {
-        newRecord.preservationStatus = "Planned";
-    }
-    else if (statusChoice == 2) {
-        newRecord.preservationStatus = "Ongoing";
-    }
-    else {
-        newRecord.preservationStatus = "Completed";
-    }
-
-    preservationRecords[preservationCount] = newRecord;
-
-    preservationCount++;
-    nextPreservationID++;
-
-    cout << "\nPreservation record successfully added!" << endl;
-
-    cout << "Preservation ID: "
-         << newRecord.preservationID << endl;
-
-    cout << "Artifact ID: "
-         << newRecord.artifactID << endl;
 }
 
 // DISPLAY PRESERVATION RECORD
@@ -4243,12 +4305,17 @@ int findPreservationRecord(int id) {
 
 void searchPreservationRecord() {
 
-        int id = readValidatedInteger("\nEnter Preservation ID to Search: ");
+    cout << "\n[NOTICE] Type 0 to return to the Preservation Management Menu.\n";
+
+    int id = readBackInteger("\nEnter Preservation ID to Search:");
+
+    if (id == 0) {
+        return;
+    }
 
     int index = findPreservationRecord(id);
 
     if (index == -1) {
-
         cout << "\nPreservation record not found!" << endl;
         return;
     }
@@ -4262,102 +4329,189 @@ void searchPreservationRecord() {
 
 void updatePreservationRecord() {
 
-        int id = readValidatedInteger("\nEnter Preservation ID to Update: ");
-
-    int index = findPreservationRecord(id);
-
-    if (index == -1) {
-
-        cout << "\nPreservation record not found!" << endl;
-        return;
-    }
-
-    PreservationRecord updatedRecord = preservationRecords[index];
-
     cout << "\n===== UPDATE PRESERVATION RECORD =====" << endl;
+    cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
+    cout << "At the first input, 0 returns to the Preservation Management Menu.\n";
 
+    int step = 0;
+    int index = -1;
 
+    int id;
+    PreservationRecord updatedRecord{};
 
-    
+    while (step <= 6) {
 
-    updatedRecord.preservationActivity =
-    readValidatedDescription("\nEnter New Preservation Activity: ");
+        if (step == 0) {
 
-updatedRecord.preservationMethod =
-    readValidatedDescription("Enter New Preservation Method: ");
+            id = readBackInteger("\nEnter Preservation ID to Update:");
 
-        updatedRecord.responsiblePerson =
-        readValidatedName("Enter New Responsible Person: ");
+            if (id == 0) {
+                return;
+            }
 
-    updatedRecord.preservationDate =
-    readValidatedDate("Enter New Preservation Date: ");
+            index = findPreservationRecord(id);
 
-updatedRecord.nextMonitoringDate =
-    readValidatedDate("Enter New Monitoring Date: ", true);
+            if (index == -1) {
+                cout << "\nPreservation record not found! Please try again.\n";
+                continue;
+            }
 
-    cout << "\n===== PRESERVATION STATUS =====" << endl;
-    cout << "1. Planned" << endl;
-    cout << "2. Ongoing" << endl;
-    cout << "3. Completed" << endl;
+            updatedRecord = preservationRecords[index];
 
-        int statusChoice =
-        readValidatedInteger("\nSelect New Status: ");
+            step++;
+        }
 
-    if (statusChoice < 1 || statusChoice > 3) {
+        else if (step == 1) {
 
-        cout << "\nInvalid status! Update cancelled." << endl;
-        return;
+            updatedRecord.preservationActivity =
+                readBackText("\nEnter New Preservation Activity:");
+
+            if (updatedRecord.preservationActivity == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 2) {
+
+            updatedRecord.preservationMethod =
+                readBackText("\nEnter New Preservation Method:");
+
+            if (updatedRecord.preservationMethod == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 3) {
+
+            updatedRecord.responsiblePerson =
+                readValidatedName("\nEnter New Responsible Person:");
+
+            if (updatedRecord.responsiblePerson == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 4) {
+
+            updatedRecord.preservationDate =
+                readBackDate("\nEnter New Preservation Date:");
+
+            if (updatedRecord.preservationDate == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 5) {
+
+            updatedRecord.nextMonitoringDate =
+                readBackDate("\nEnter New Monitoring Date:", true);
+
+            if (updatedRecord.nextMonitoringDate == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 6) {
+
+            cout << "\n===== PRESERVATION STATUS =====" << endl;
+            cout << "1. Planned" << endl;
+            cout << "2. Ongoing" << endl;
+            cout << "3. Completed" << endl;
+
+            int statusChoice =
+                readBackInteger("\nSelect New Status:");
+
+            if (statusChoice == 0) {
+                step--;
+                continue;
+            }
+
+            if (statusChoice < 1 || statusChoice > 3) {
+                cout << "\nInvalid status selection! Choose from 1 to 3.\n";
+                continue;
+            }
+
+            if (statusChoice == 1) {
+                updatedRecord.preservationStatus = "Planned";
+            }
+            else if (statusChoice == 2) {
+                updatedRecord.preservationStatus = "Ongoing";
+            }
+            else {
+                updatedRecord.preservationStatus = "Completed";
+            }
+
+            preservationRecords[index] = updatedRecord;
+
+            cout << "\nPreservation record successfully updated!" << endl;
+
+            displayPreservationRecord(index);
+
+            return;
+        }
     }
-
-    if (statusChoice == 1) {
-        updatedRecord.preservationStatus = "Planned";
-    }
-    else if (statusChoice == 2) {
-        updatedRecord.preservationStatus = "Ongoing";
-    }
-    else {
-        updatedRecord.preservationStatus = "Completed";
-    }
-
-    preservationRecords[index] = updatedRecord;
-
-    cout << "\nPreservation record successfully updated!" << endl;
-
-    displayPreservationRecord(index);
 }
+
 
 // DELETE PRESERVATION RECORD
 
 void deletePreservationRecord() {
 
-        int id = readValidatedInteger("\nEnter Preservation ID to Delete: ");
+    cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
+    cout << "At the first input, 0 returns to the Preservation Management Menu.\n";
 
-    int index = findPreservationRecord(id);
+    while (true) {
 
-    if (index == -1) {
+        int id = readBackInteger("\nEnter Preservation ID to Delete:");
 
-        cout << "\nPreservation record not found!" << endl;
-        return;
-    }
+        if (id == 0) {
+            return;
+        }
 
-    bool confirmation = readValidatedConfirmation(
-    "\nAre you sure you want to delete this record? (Y/N): "
-);
+        int index = findPreservationRecord(id);
 
-if (confirmation) {
+        if (index == -1) {
+            cout << "\nPreservation record not found! Please try again.\n";
+            continue;
+        }
+
+        char confirmation = readBackConfirmation(
+            "\nAre you sure you want to delete this record? (Y/N): "
+        );
+
+        if (confirmation == 'B') {
+            continue;
+        }
+
+        if (confirmation == 'N') {
+            cout << "\nDeletion cancelled." << endl;
+            return;
+        }
 
         for (int i = index; i < preservationCount - 1; i++) {
-
             preservationRecords[i] = preservationRecords[i + 1];
         }
 
         preservationCount--;
 
         cout << "\nPreservation record successfully deleted!" << endl;
-    }
-    else {
 
-        cout << "\nDeletion cancelled." << endl;
+        return;
     }
 }
 
