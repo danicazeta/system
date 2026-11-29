@@ -1,4 +1,4 @@
-
+#include <streambuf>
 #include <iostream>
 #include <string>
 #include <limits>
@@ -15,46 +15,111 @@
 using namespace std;
 
 // ==========================================
+// TWO-SCREEN TERMINAL HISTORY
+// ==========================================
+
+class TwoScreenBuffer : public streambuf {
+private:
+    streambuf* originalBuffer;
+    string currentScreen;
+    string previousScreen;
+
+    protected:
+     int_type overflow(int_type character) override {
+        if (traits_type::eq_int_type(character, traits_type::eof())) {
+        return traits_type::not_eof(character);
+     }
+
+      char output = traits_type::to_char_type(character);
+    currentScreen += output;
+
+     return originalBuffer->sputc(output);
+    }
+
+      streamsize xsputn(const char* text, streamsize count) override {
+      currentScreen.append(text, static_cast<size_t>(count));
+     return originalBuffer->sputn(text, count);
+    }
+     int sync() override {
+   return originalBuffer->pubsync();
+     }
+    public:
+     explicit TwoScreenBuffer(streambuf* buffer) {
+      originalBuffer = buffer;
+     }
+
+                                                                                                                                    void nextScreen() {
+                                                                                                                                            originalBuffer->pubsync();
+
+                                                                                                                                                    previousScreen = currentScreen;
+                                                                                                                                                            currentScreen.clear();
+
+                                                                                                                                                                    // Clear old terminal output and scrollback.
+                                                                                                                                                                            const char* clearCommand = "\033[3J\033[2J\033[H";
+
+                                                                                                                                                                                    originalBuffer->sputn(clearCommand, 11);
+
+                                                                                                                                                                                            // Restore the immediately previous screen.
+                                                                                                                                                                                                    if (!previousScreen.empty()) {
+                                                                                                                                                                                                                originalBuffer->sputn(
+                                                                                                                                                                                                                                previousScreen.c_str(),
+                                                                                                                                                                                                                                                previousScreen.length()
+                                                                                                                                                                                                                                                            );
+                                                                                                                                                                                                                                                                    }
+
+                                                                                                                                                                                                                                                                            originalBuffer->pubsync();
+                                                                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                                                                                };
+
+                                                                                                                                                                                                                                                                                TwoScreenBuffer* screenHistory = nullptr;
+
+// ==========================================
 // DYNAMIC SYSTEM LAYOUT FUNCTIONS
 // ==========================================
 
 void printDynamicSection(string title, vector<string> content) {
 
-    int width = 40;
+        if (screenHistory != nullptr) {
+                screenHistory->nextScreen();
+                    }
 
-    // Determine the longest content or title.
-    if (title.length() > width) {
-        width = title.length();
-    }
+                        int width = 40;
 
-    for (const string& line : content) {
-        if (line.length() > width) {
-            width = line.length();
-        }
-    }
+                            // Determine the longest content or title.
+                                if (title.length() > width) {
+                                        width = title.length();
+                                            }
 
-    // Print top border.
-    cout << "\n" << string(width + 4, '=') << "\n";
+                                                for (const string& line : content) {
+                                                        if (line.length() > width) {
+                                                                    width = line.length();
+                                                                            }
+                                                                                }
 
-    // Center the title.
-    int padding = (width + 4 - title.length()) / 2;
+                                                                                    // Print top border.
+                                                                                        cout << "\n" << string(width + 4, '=') << "\n";
 
-cout << string(padding, ' ')
-     << title
-     << "\n";
+                                                                                            // Center the title.
+                                                                                                int padding = (width + 4 - title.length()) / 2;
 
-    // Print separator.
-    cout << string(width + 4, '=') << "\n";
+                                                                                                    cout << string(padding, ' ')
+                                                                                                             << title
+                                                                                                                      << "\n";
 
-    // Print content.
-    for (const string& line : content) {
-        cout << "  " << line << "\n";
-    }
+                                                                                                                          // Print separator.
+                                                                                                                              cout << string(width + 4, '=') << "\n";
 
-    // Print bottom border.
-    cout << string(width + 4, '=') << "\n";
-}
+                                                                                                                                  // Print content.
+                                                                                                                                      for (const string& line : content) {
+                                                                                                                                              cout << "  " << line << "\n";
+                                                                                                                                                  }
 
+                                                                                                                                                      // Print bottom border.
+                                                                                                                                                          cout << string(width + 4, '=') << "\n";
+                                                                                                                                                          }
+
+
+    
 // MAXIMUM NUMBER OF SITES
 const int MAX_SITES = 100;
 
@@ -1144,13 +1209,25 @@ void trackingReportsMenu() {
 
 // MAIN FUNCTION
 int main() {
-     loadSites();
-    loadArtifacts();
-    loadClassifications();
 
-login();
-    return 0;
-}
+    TwoScreenBuffer screenBuffer(cout.rdbuf());
+        streambuf* originalBuffer = cout.rdbuf();
+
+            screenHistory = &screenBuffer;
+                cout.rdbuf(&screenBuffer);
+
+                    loadSites();
+                        loadArtifacts();
+                            loadClassifications();
+
+                                login();
+
+                                    cout.flush();
+                                        cout.rdbuf(originalBuffer);
+                                            screenHistory = nullptr;
+
+                                                return 0;
+                                                }
 // EXCAVATION SITE MANAGEMENT
 
 void excavationSiteMenu() {
