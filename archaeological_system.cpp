@@ -691,6 +691,7 @@ void registerUser() {
 
     cout << "\nPASSWORD REQUIREMENTS:\n";
     cout << "- At least 8 characters\n";
+    cout << "- Maximum of 15 characters\n";
     cout << "- Must contain at least one letter (A-Z)\n";
     cout << "- Must contain at least one number (0-9)\n";
     cout << "- Must contain at least one special character\n";
