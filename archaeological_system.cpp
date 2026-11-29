@@ -505,7 +505,6 @@ string readValidatedWords(string prompt) {
     }
 }
 
-
 string readValidatedUsername(string prompt) {
     string input;
 
@@ -515,6 +514,11 @@ string readValidatedUsername(string prompt) {
 
         if (input == "0") {
             return "0";
+        }
+
+        if (input.length() > 30) {
+            cout << "Username too long! Maximum of 30 characters allowed.\n";
+            continue;
         }
 
         bool valid = !input.empty();
@@ -541,8 +545,6 @@ string readValidatedUsername(string prompt) {
              << "and underscores (_) only.\n";
     }
 }
-
-
 
 string readValidatedDescription(string prompt) {
     string input;
@@ -761,6 +763,11 @@ void registerUser() {
                     break;
                 }
 
+                if (password.length() > 15) {
+                   cout << "\nPassword too long! Maximum of 15 characters allowed.\n";
+                   continue;
+                }
+
                 validPassword = password.length() >= 8;
 
                 for (char c : password) {
@@ -801,6 +808,10 @@ void registerUser() {
 
             if (confirmPassword == "0") {
                 step--;
+                continue;
+            }
+            if (confirmPassword.length() > 15) {
+                cout << "\nPassword too long! Maximum of 15 characters allowed.\n";
                 continue;
             }
 
@@ -863,6 +874,11 @@ bool loginUser() {
             if (password == "0") {
                 step--;
                 continue;
+            }
+            if (password.length() > 15) {
+               cout << "\nPassword too long! Maximum of 15 characters allowed.\n";
+               step--;
+               continue;
             }
 
             step++;
