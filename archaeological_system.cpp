@@ -1844,10 +1844,6 @@ void updateSite() {
   rememberedInputs.clear();
 
   int step = 0;
-
-void updateSite() {
-
-  int step = 0;
   int index = -1;
   string id;
   string statusChoice;
@@ -1950,9 +1946,7 @@ void updateSite() {
       cout << "[1] Active\n";
       cout << "[2] Inactive\n";
       cout << "[3] Completed\n";
-      cout << "Enter Choice (0 = Back): ";
-
-      getline(cin, statusChoice);
+      statusChoice = readEditableLine("Enter Choice:");
 
       if (statusChoice == "0") {
         step--;
