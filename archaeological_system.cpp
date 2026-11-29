@@ -1410,12 +1410,14 @@ string readEditableLine(string prompt) {
     if (key == '\r' || key == '\n') {
       cout << "\r\033[2K";
 
-      if (input == "0") {
+     if (input == "0") {
+  cout << '\n';
+
 #ifndef _WIN32
-        tcsetattr(STDIN_FILENO, TCSANOW, &originalSettings);
+  tcsetattr(STDIN_FILENO, TCSANOW, &originalSettings);
 #endif
-        return "0";
-      }
+  return "0";
+}
 
       rememberedInputs[prompt] = input;
 
