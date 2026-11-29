@@ -1334,6 +1334,7 @@ string readEditableLine(string prompt) {
 
   string input = rememberedInputs[prompt];
   size_t cursor = input.length();
+  bool replacePrefilledInput = !input.empty();
 
 #ifdef _WIN32
   bool interactive = _isatty(_fileno(stdin));
@@ -1405,31 +1406,47 @@ string readEditableLine(string prompt) {
       return input;
     }
 
-    if (key == 8 || key == 127) {
+        if (key == 8 || key == 127) {
+      replacePrefilledInput = false;
+
       if (cursor > 0) {
         input.erase(cursor - 1, 1);
         cursor--;
       }
     } else if (key == 1001) {
+      replacePrefilledInput = false;
       if (cursor > 0) cursor--;
     } else if (key == 1002) {
+      replacePrefilledInput = false;
       if (cursor < input.length()) cursor++;
     } else if (key == 1003) {
+      replacePrefilledInput = false;
       cursor = 0;
     } else if (key == 1004) {
+      replacePrefilledInput = false;
       cursor = input.length();
     } else if (key == 1005) {
+      replacePrefilledInput = false;
+
       if (cursor < input.length()) {
         input.erase(cursor, 1);
       }
     } else if (key == 21) {
+      replacePrefilledInput = false;
       input.clear();
       cursor = 0;
     } else if (key >= 32 && key <= 126) {
+      if (replacePrefilledInput) {
+        input.clear();
+        cursor = 0;
+        replacePrefilledInput = false;
+      }
+
       if (input.length() < 200) {
         input.insert(input.begin() + cursor, static_cast<char>(key));
         cursor++;
       }
+        }
     }
 
     redraw();
