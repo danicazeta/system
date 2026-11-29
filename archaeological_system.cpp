@@ -1358,6 +1358,8 @@ void registerSite() {
 
     printDynamicSection("REGISTER EXCAVATION SITE", {});
     cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
+    cout << "For latitude or longitude, enter 0.0 if the coordinate is zero.\n";
+    cout << "Entering 0 without a decimal point will be treated as Back.\n";
     cout << "At the first input, 0 returns to the site menu.\n";
 
     newSite.siteID = generateSiteID();
@@ -1401,7 +1403,7 @@ void registerSite() {
 
         else if (step == 3) {
             newSite.longitude = readBackDouble(
-                "Enter Longitude:", -180.0, 180.0
+                    "Enter Longitude (0 = Back, use 0.0 for zero):",
             );
 
             if (isnan(newSite.longitude)) {
@@ -1575,6 +1577,8 @@ void updateSite() {
 
     cout << "\n===== UPDATE SITE INFORMATION =====" << endl;
     cout << "[NOTICE] Type 0 to return to the previous input.\n";
+    cout << "For latitude or longitude, enter 0.0 if the coordinate is zero.\n";
+    cout << "Entering 0 without a decimal point will be treated as Back.\n";
 
     ExcavationSite updatedSite = sites[index];
     int step = 0;
@@ -1607,7 +1611,7 @@ void updateSite() {
 
         else if (step == 2) {
             updatedSite.latitude = readBackDouble(
-                "Enter New Latitude:", -90.0, 90.0
+            "Enter New Latitude (0 = Back, use 0.0 for zero):",
             );
 
             if (isnan(updatedSite.latitude)) {
@@ -1620,7 +1624,7 @@ void updateSite() {
 
         else if (step == 3) {
             updatedSite.longitude = readBackDouble(
-                "Enter New Longitude:", -180.0, 180.0
+            "Enter New Longitude (0 = Back, use 0.0 for zero):",
             );
 
             if (isnan(updatedSite.longitude)) {
