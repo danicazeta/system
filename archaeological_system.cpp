@@ -655,13 +655,13 @@ void registerUser() {
     file.close();
 
     // Password requirements
-    cout << "\nPASSWORD REQUIREMENTS:\n";
-    cout << "- Exactly 8 characters\n";
-    cout << "- Must contain at least one letter (A-Z)\n";
-    cout << "- Must contain at least one number (0-9)\n";
-    cout << "- Must contain at least one special character\n";
-    cout << "- Allowed special characters: _ - * @ # $ % & ! + ? .\n";
-    cout << "- No spaces or other special characters allowed\n";
+cout << "\nPASSWORD REQUIREMENTS:\n";
+cout << "- At least 8 characters\n";
+cout << "- Must contain at least one letter (A-Z)\n";
+cout << "- Must contain at least one number (0-9)\n";
+cout << "- Must contain at least one special character\n";
+cout << "- Allowed special characters: _ - * @ # $ % & ! + ? .\n";
+cout << "- No spaces or other special characters allowed\n";
 
     bool validPassword;
 
@@ -672,11 +672,11 @@ do {
     validPassword = true;
 
     cout << "\nCreate Password: ";
-    getline(cin, password);
+getline(cin, password);
 
-    if (password.length() != 8) {
-        validPassword = false;
-    }
+if (password.length() < 8) {
+    validPassword = false;
+}
 
     for (char c : password) {
         if (isalpha(static_cast<unsigned char>(c))) {
