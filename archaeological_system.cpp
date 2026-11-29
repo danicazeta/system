@@ -707,8 +707,7 @@ void registerUser() {
   int step = 0;
 
   cout << "\n===== CREATE USER ACCOUNT =====\n";
-  cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
-  cout << "At the first input, 0 returns to the account menu.\n";
+  
 
   cout << "\nPASSWORD REQUIREMENTS:\n";
   cout << "- At least 8 characters\n";
@@ -866,8 +865,7 @@ bool loginUser() {
   int step = 0;
 
   cout << "\n===== USER LOGIN =====\n";
-  cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
-  cout << "At the first input, 0 returns to the account menu.\n";
+  
 
   while (step < 2) {
 
@@ -2226,8 +2224,6 @@ void registerArtifact() {
   int siteIndex = -1;
 
   cout << "\n===== REGISTER NEW ARTIFACT =====" << endl;
-  cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
-  cout << "At the first input, 0 returns to the Artifact menu.\n";
 
   cout << "\n===== AVAILABLE EXCAVATION SITES =====" << endl;
   viewSites();
@@ -2404,8 +2400,6 @@ void searchArtifact() {
 
 void updateArtifact() {
 
-  cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
-  cout << "At the first input, 0 returns to the Artifact menu.\n";
 
   int id = readBackInteger("\nEnter Artifact ID to Update:");
 
@@ -2819,8 +2813,7 @@ void classifyArtifact() {
   }
 
   cout << "\n===== AUTOMATIC ARTIFACT CLASSIFICATION =====" << endl;
-  cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
-  cout << "At the first input, 0 returns to the Classification Menu.\n";
+ enu.\n";
 
   int step = 0;
   int id = 0;
@@ -3015,8 +3008,7 @@ void searchClassification() {
 
 void updateClassification() {
 
-  cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
-  cout << "At the first input, 0 returns to the Classification Menu.\n";
+ 
 
   int step = 0;
   int id = 0;
@@ -3125,8 +3117,7 @@ void updateClassification() {
 
 void deleteClassification() {
 
-  cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
-  cout << "At the first input, 0 returns to the Classification Menu.\n";
+ 
 
   while (true) {
 
@@ -3673,8 +3664,7 @@ void viewAgeEstimates() {
 
 // SEARCH AGE ESTIMATE
 void searchAgeEstimate() {
-  cout << "\n[NOTICE] Enter the record ID in ART-001 or UNR-001 format."
-       << endl;
+  cout << "\n[NOTICE] Enter the record ID in ART-001 or UNR-001 format."<< endl;
   cout << "Type 0 to return to the Age Estimation Menu." << endl;
 
   string id = readBackText("\nEnter Artifact Record ID to Search:");
@@ -3696,8 +3686,7 @@ void searchAgeEstimate() {
 
 // UPDATE AGE ESTIMATION
 void updateAgeEstimate() {
-  cout << "\n[NOTICE] Enter the record ID in ART-001 or UNR-001 format."
-       << endl;
+  cout << "\n[NOTICE] Enter the record ID in ART-001 or UNR-001 format."<< endl;
   cout << "Type 0 to return to the Age Estimation Menu." << endl;
 
   string id = readBackText("\nEnter Artifact Record ID to Update:");
@@ -3997,8 +3986,7 @@ void registerTeamMember() {
   ExcavationTeam member{};
 
   cout << "\n===== REGISTER TEAM MEMBER =====" << endl;
-  cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
-  cout << "At the first input, 0 returns to the Team Management Menu.\n";
+  
 
   int step = 0;
 
@@ -4147,8 +4135,7 @@ void searchTeamMember() {
 void updateTeamMember() {
 
   cout << "\n===== UPDATE TEAM MEMBER =====" << endl;
-  cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
-  cout << "At the first input, 0 returns to the Team Management Menu.\n";
+  
 
   int step = 0;
   int index = -1;
@@ -4244,8 +4231,7 @@ void updateTeamMember() {
 // DELETE TEAM MEMBERS
 void deleteTeamMember() {
 
-  cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
-  cout << "At the first input, 0 returns to the Team Management Menu.\n";
+ 
 
   while (true) {
 
@@ -4349,9 +4335,7 @@ void addPreservationRecord() {
   PreservationRecord newRecord{};
 
   cout << "\n===== ADD PRESERVATION RECORD =====" << endl;
-  cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
-  cout
-      << "At the first input, 0 returns to the Preservation Management Menu.\n";
+ 
 
   int step = 0;
 
@@ -4590,9 +4574,7 @@ void searchPreservationRecord() {
 void updatePreservationRecord() {
 
   cout << "\n===== UPDATE PRESERVATION RECORD =====" << endl;
-  cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
-  cout
-      << "At the first input, 0 returns to the Preservation Management Menu.\n";
+ 
 
   int step = 0;
   int index = -1;
@@ -4729,10 +4711,7 @@ void updatePreservationRecord() {
 
 void deletePreservationRecord() {
 
-  cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
-  cout
-      << "At the first input, 0 returns to the Preservation Management Menu.\n";
-
+ 
   while (true) {
 
     int id = readBackInteger("\nEnter Preservation ID to Delete:");
@@ -4849,8 +4828,7 @@ void registerFacility() {
   HeritageFacility newFacility{};
 
   cout << "\n===== REGISTER FACILITY OR MUSEUM =====" << endl;
-  cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
-  cout << "At the first input, 0 returns to the Restoration and Museum Menu.\n";
+  
 
   int step = 0;
 
@@ -5041,8 +5019,7 @@ void searchFacility() {
 void updateFacility() {
 
   cout << "\n===== UPDATE FACILITY INFORMATION =====" << endl;
-  cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
-  cout << "At the first input, 0 returns to the Restoration and Museum Menu.\n";
+ 
 
   int step = 0;
   int index = -1;
@@ -5147,8 +5124,7 @@ void updateFacility() {
 
 void deleteFacility() {
 
-  cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
-  cout << "At the first input, 0 returns to the Restoration and Museum Menu.\n";
+ 
 
   while (true) {
 
@@ -5228,8 +5204,7 @@ void recordArtifactTransfer() {
   ArtifactTransfer newTransfer{};
 
   cout << "\n===== RECORD ARTIFACT TRANSFER =====" << endl;
-  cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
-  cout << "At the first input, 0 returns to the Restoration and Museum Menu.\n";
+ 
 
   int step = 0;
   int artifactIndex = -1;
