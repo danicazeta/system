@@ -1390,7 +1390,7 @@ void registerSite() {
 
         else if (step == 2) {
             newSite.latitude = readBackDouble(
-                "Enter Latitude:", -90.0, 90.0
+                "Enter Latitude (0 = Back, use 0.0 for zero):", -90.0, 90.0
             );
 
             if (isnan(newSite.latitude)) {
