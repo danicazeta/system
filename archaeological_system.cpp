@@ -3,7 +3,6 @@
 #include <cmath>
 #include <iostream>
 #include <limits>
-#include <streambuf>
 #include <string>
 #include <vector>
 
@@ -18,64 +17,41 @@ using namespace std;
 // TWO-SCREEN TERMINAL HISTORY
 // ==========================================
 
-class TwoScreenBuffer : public streambuf {
+class TwoScreenBuffer {
 private:
-  streambuf *originalBuffer;
-  string currentScreen;
   string previousScreen;
 
-protected:
-  int_type overflow(int_type character) override {
-    if (traits_type::eq_int_type(character, traits_type::eof())) {
-      return traits_type::not_eof(character);
-    }
-
-    char output = traits_type::to_char_type(character);
-    currentScreen += output;
-
-    return originalBuffer->sputc(output);
-  }
-
-  streamsize xsputn(const char *text, streamsize count) override {
-    currentScreen.append(text, static_cast<size_t>(count));
-    return originalBuffer->sputn(text, count);
-  }
-  int sync() override { return originalBuffer->pubsync(); }
-
 public:
-  explicit TwoScreenBuffer(streambuf *buffer) { originalBuffer = buffer; }
+  void showScreen(const string &currentScreen) {
+    cout.flush();
 
-  void nextScreen() {
-    originalBuffer->pubsync();
+    // Clear the terminal and its scrollback.
+    cout << "\033[3J\033[2J\033[H";
 
-    previousScreen = currentScreen;
-    currentScreen.clear();
-
-    // Clear old terminal output and scrollback.
-    const char *clearCommand = "\033[3J\033[2J\033[H";
-
-    originalBuffer->sputn(clearCommand, 11);
-
-    // Restore the immediately previous screen.
+    // Display only the immediately previous screen.
     if (!previousScreen.empty()) {
-      originalBuffer->sputn(previousScreen.c_str(), previousScreen.length());
+      cout << previousScreen;
     }
 
-    originalBuffer->pubsync();
+    // Display the current screen.
+    cout << currentScreen;
+    cout.flush();
+
+    // Save only the current screen for the next transition.
+    previousScreen = currentScreen;
   }
 };
 
 TwoScreenBuffer *screenHistory = nullptr;
 
+
 // ==========================================
 // DYNAMIC SYSTEM LAYOUT FUNCTIONS
 // ==========================================
 
-void printDynamicSection(string title, vector<string> content) {
 
-  if (screenHistory != nullptr) {
-    screenHistory->nextScreen();
-  }
+void printDynamicSection(string title, vector<string> content) {
+  ostringstream section;
 
   int width = 40;
 
@@ -91,23 +67,29 @@ void printDynamicSection(string title, vector<string> content) {
   }
 
   // Print top border.
-  cout << "\n" << string(width + 4, '=') << "\n";
+  section << "\n" << string(width + 4, '=') << "\n";
 
   // Center the title.
   int padding = (width + 4 - title.length()) / 2;
-
-  cout << string(padding, ' ') << title << "\n";
+  section << string(padding, ' ') << title << "\n";
 
   // Print separator.
-  cout << string(width + 4, '=') << "\n";
+  section << string(width + 4, '=') << "\n";
 
   // Print content.
   for (const string &line : content) {
-    cout << "  " << line << "\n";
+    section << "  " << line << "\n";
   }
 
   // Print bottom border.
-  cout << string(width + 4, '=') << "\n";
+  section << string(width + 4, '=') << "\n";
+
+  // Display the section using the two-screen history.
+  if (screenHistory != nullptr) {
+    screenHistory->showScreen(section.str());
+  } else {
+    cout << section.str();
+  }
 }
 
 // MAXIMUM NUMBER OF SITES
@@ -1116,13 +1098,10 @@ void trackingReportsMenu() {
 }
 
 // MAIN FUNCTION
+
 int main() {
-
-  TwoScreenBuffer screenBuffer(cout.rdbuf());
-  streambuf *originalBuffer = cout.rdbuf();
-
+  TwoScreenBuffer screenBuffer;
   screenHistory = &screenBuffer;
-  cout.rdbuf(&screenBuffer);
 
   loadSites();
   loadArtifacts();
@@ -1130,12 +1109,11 @@ int main() {
 
   login();
 
-  cout.flush();
-  cout.rdbuf(originalBuffer);
   screenHistory = nullptr;
 
   return 0;
 }
+
 // EXCAVATION SITE MANAGEMENT
 
 void excavationSiteMenu() {
