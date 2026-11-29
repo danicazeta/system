@@ -441,12 +441,17 @@ void loadArtifacts();
 void saveClassifications();
 void loadClassifications();
 
+
 string readValidatedName(string prompt) {
     string input;
 
     while (true) {
-        cout << prompt;
+        cout << prompt << " (0 = Back): ";
         getline(cin >> ws, input);
+
+        if (input == "0") {
+            return "0";
+        }
 
         bool valid = !input.empty();
         bool hasLetter = false;
@@ -470,6 +475,7 @@ string readValidatedName(string prompt) {
              << "hyphens, apostrophes, and periods only.\n";
     }
 }
+
 
 string readValidatedWords(string prompt) {
     string input;
@@ -499,12 +505,17 @@ string readValidatedWords(string prompt) {
     }
 }
 
+
 string readValidatedUsername(string prompt) {
     string input;
 
     while (true) {
-        cout << prompt;
+        cout << prompt << " (0 = Back): ";
         getline(cin >> ws, input);
+
+        if (input == "0") {
+            return "0";
+        }
 
         bool valid = !input.empty();
         bool hasContent = false;
@@ -530,6 +541,7 @@ string readValidatedUsername(string prompt) {
              << "and underscores (_) only.\n";
     }
 }
+
 
 string readValidatedDescription(string prompt) {
     string input;
@@ -651,100 +663,151 @@ bool readValidatedConfirmation(string prompt) {
     }
 }
 
+
 void registerUser() {
     string fullname, username, password, confirmPassword;
     string savedUsername, savedPassword, savedName;
-
-    cout << "\n===== CREATE USER ACCOUNT =====\n";
-
-    fullname = readValidatedName("Enter Full Name: ");
-    username = readValidatedUsername("Create Username: ");
-
-    if (username.empty() || username.find('|') != string::npos) {
-        cout << "Invalid username.\n";
-        return;
-    }
-
-    // Check if username already exists
-    ifstream file("users.txt");
     string line;
 
-    while (getline(file, line)) {
-        stringstream ss(line);
+    int step = 0;
 
-        getline(ss, savedName, '|');
-        getline(ss, savedUsername, '|');
-        getline(ss, savedPassword, '|');
+    cout << "\n===== CREATE USER ACCOUNT =====\n";
+    cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
+    cout << "At the first input, 0 returns to the account menu.\n";
 
-        if (username == savedUsername) {
-            cout << "Username already exists!\n";
+    cout << "\nPASSWORD REQUIREMENTS:\n";
+    cout << "- At least 8 characters\n";
+    cout << "- Must contain at least one letter (A-Z)\n";
+    cout << "- Must contain at least one number (0-9)\n";
+    cout << "- Must contain at least one special character\n";
+    cout << "- Allowed special characters: _ - * @ # $ % & ! + ? .\n";
+    cout << "- No spaces or other special characters allowed\n";
+
+    while (step < 4) {
+
+        // FULL NAME
+        if (step == 0) {
+            fullname = readValidatedName("Enter Full Name:");
+
+            if (fullname == "0") {
+                cout << "\nReturning to account menu...\n";
+                return;
+            }
+
+            step++;
+        }
+
+        // USERNAME
+        else if (step == 1) {
+            username = readValidatedUsername("Create Username:");
+
+            if (username == "0") {
+                step--;
+                continue;
+            }
+
+            ifstream file("users.txt");
+            bool usernameExists = false;
+
+            while (getline(file, line)) {
+                stringstream ss(line);
+
+                getline(ss, savedName, '|');
+                getline(ss, savedUsername, '|');
+                getline(ss, savedPassword, '|');
+
+                if (username == savedUsername) {
+                    usernameExists = true;
+                    break;
+                }
+            }
+
             file.close();
-            return;
+
+            if (usernameExists) {
+                cout << "\nUsername already exists! Please try another.\n";
+                continue;
+            }
+
+            step++;
+        }
+
+        // PASSWORD
+        else if (step == 2) {
+            bool validPassword = false;
+
+            while (!validPassword) {
+                bool hasLetter = false;
+                bool hasNumber = false;
+                bool hasSpecial = false;
+
+                cout << "\nCreate Password (0 = Back): ";
+                getline(cin, password);
+
+                if (password == "0") {
+                    step--;
+                    break;
+                }
+
+                validPassword = password.length() >= 8;
+
+                for (char c : password) {
+                    if (isalpha(static_cast<unsigned char>(c))) {
+                        hasLetter = true;
+                    }
+                    else if (isdigit(static_cast<unsigned char>(c))) {
+                        hasNumber = true;
+                    }
+                    else if (string("_-*@#$%&!+?.").find(c)
+                             != string::npos) {
+                        hasSpecial = true;
+                    }
+                    else {
+                        validPassword = false;
+                    }
+                }
+
+                if (!hasLetter || !hasNumber || !hasSpecial) {
+                    validPassword = false;
+                }
+
+                if (!validPassword) {
+                    cout << "\nInvalid password!\n";
+                    cout << "Your password must follow all the requirements.\n";
+                }
+            }
+
+            if (validPassword) {
+                step++;
+            }
+        }
+
+        // CONFIRM PASSWORD
+        else if (step == 3) {
+            cout << "\nConfirm Password (0 = Back): ";
+            getline(cin, confirmPassword);
+
+            if (confirmPassword == "0") {
+                step--;
+                continue;
+            }
+
+            if (password != confirmPassword) {
+                cout << "\nPasswords do not match! Please try again.\n";
+                continue;
+            }
+
+            step++;
         }
     }
 
-    file.close();
+    // SAVE ACCOUNT ONLY AFTER ALL INPUTS ARE VALID
+    ofstream output("users.txt", ios::app);
 
-    // Password requirements
-cout << "\nPASSWORD REQUIREMENTS:\n";
-cout << "- At least 8 characters\n";
-cout << "- Must contain at least one letter (A-Z)\n";
-cout << "- Must contain at least one number (0-9)\n";
-cout << "- Must contain at least one special character\n";
-cout << "- Allowed special characters: _ - * @ # $ % & ! + ? .\n";
-cout << "- No spaces or other special characters allowed\n";
-
-    bool validPassword;
-
-do {
-    bool hasLetter = false;
-    bool hasNumber = false;
-    bool hasSpecial = false;
-    validPassword = true;
-
-    cout << "\nCreate Password: ";
-getline(cin, password);
-
-if (password.length() < 8) {
-    validPassword = false;
-}
-
-    for (char c : password) {
-        if (isalpha(static_cast<unsigned char>(c))) {
-            hasLetter = true;
-        }
-        else if (isdigit(static_cast<unsigned char>(c))) {
-            hasNumber = true;
-        }
-        else if (string("_-*@#$%&!+?.").find(c) != string::npos) {
-            hasSpecial = true;
-        }
-        else {
-            validPassword = false;
-        }
-    }
-
-    if (!hasLetter || !hasNumber || !hasSpecial) {
-        validPassword = false;
-    }
-
-    if (!validPassword) {
-        cout << "\nInvalid password!\n";
-        cout << "Your password must follow all the requirements.\n";
-    }
-
-} while (!validPassword);
-
-    cout << "Confirm Password: ";
-    getline(cin, confirmPassword);
-
-    if (password != confirmPassword) {
-        cout << "Passwords do not match!\n";
+    if (!output) {
+        cout << "\nUnable to save account. Please try again.\n";
         return;
     }
-
-    // Save account
-    ofstream output("users.txt", ios::app);
 
     output << fullname << "|"
            << username << "|"
@@ -756,22 +819,50 @@ if (password.length() < 8) {
     cout << "You can now log in.\n";
 }
 
+
 bool loginUser() {
     string username, password;
     string savedName, savedUsername, savedPassword;
+    string line;
+
+    int step = 0;
 
     cout << "\n===== USER LOGIN =====\n";
+    cout << "\n[NOTICE] Type 0 to return to the previous input.\n";
+    cout << "At the first input, 0 returns to the account menu.\n";
 
-    
+    while (step < 2) {
 
-            username = readValidatedUsername("Username: ");
+        if (step == 0) {
+            username = readValidatedUsername("Username:");
 
-    cout << "Password: ";
-    getline(cin, password);
+            if (username == "0") {
+                cout << "\nReturning to account menu...\n";
+                return false;
+            }
+
+            step++;
+        }
+
+        else if (step == 1) {
+            cout << "Password (0 = Back): ";
+            getline(cin, password);
+
+            if (password == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+    }
 
     ifstream file("users.txt");
 
-    string line;
+    if (!file) {
+        cout << "\nUnable to access user records.\n";
+        return false;
+    }
 
     while (getline(file, line)) {
         stringstream ss(line);
