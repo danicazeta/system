@@ -6702,168 +6702,180 @@ void searchArtifactTransfer() {
 
 void reportsMenu() {
 
-  int choice;
+    int choice;
 
-  do {
+    do {
 
-    printDynamicSection(
-        "REPORTS", {"1. System Summary Report", "2. Excavation Site Report",
-                    "3. Artifact Inventory Report", "4. Activity Report",
-                    "5. Return to Admin Menu"});
+        printDynamicSection(
+            "REPORTS",
+            {
+                "1. System Summary Report",
+                "2. Excavation Site Report",
+                "3. Artifact Inventory Report",
+                "4. Activity Report",
+                "5. Return to Admin Menu"
+            }
+        );
 
-    choice = readValidatedInteger("\nEnter your choice: ");
+        choice = readValidatedInteger("\nEnter your choice: ");
 
-    switch (choice) {
+        switch (choice) {
 
-    case 1:
-      generateSystemSummary();
-      break;
+            case 1:
+                generateSystemSummary();
+                break;
 
-    case 2:
-      generateSiteReport();
-      break;
+            case 2:
+                generateSiteReport();
+                break;
 
-    case 3:
-      generateArtifactReport();
-      break;
+            case 3:
+                generateArtifactReport();
+                break;
 
-    case 4:
-      generateActivityReport();
-      break;
+            case 4:
+                generateActivityReport();
+                break;
 
-    case 5:
-      cout << "\nReturning to Admin Menu..." << endl;
-      break;
+            case 5:
+                printInfoCard(
+                    "REPORTS",
+                    "Returning to Admin Menu..."
+                );
+                break;
 
-    default:
-      cout << "\nInvalid choice!" << endl;
-    }
+            default:
+                printErrorCard(
+                    "INVALID OPTION",
+                    "Please select a valid option from the Reports Menu."
+                );
+        }
 
-  } while (choice != 5);
+    } while (choice != 5);
 }
 
 // GENERATE SYSTEM SUMMARY REPORT
 
 void generateSystemSummary() {
 
- printHorizontalBorder({"SYSTEM SUMMARY REPORT"});
-  cout << "          SYSTEM SUMMARY REPORT" << endl;
- printHorizontalBorder({"SYSTEM SUMMARY REPORT"});
-
-  cout << "\n===== RECORD TOTALS =====" << endl;
-
-  cout << "Registered Excavation Sites: " << siteCount << endl;
-
-  cout << "Registered Artifacts: " << artifactCount << endl;
-
-  cout << "Age Estimation Records: " << ageCount << endl;
-
-  cout << "Excavation Team Members: " << teamCount << endl;
-
-  cout << "Preservation Records: " << preservationCount << endl;
-
-  cout << "Registered Facilities and Museums: " << facilityCount << endl;
-
-  cout << "Artifact Transfer Records: " << transferCount << endl;
-
-printHorizontalBorder({"SYSTEM SUMMARY REPORT"});
+    printRecordCard(
+        "SYSTEM SUMMARY REPORT",
+        {
+            "Registered Excavation Sites: " + to_string(siteCount),
+            "Registered Artifacts: " + to_string(artifactCount),
+            "Age Estimation Records: " + to_string(ageCount),
+            "Excavation Team Members: " + to_string(teamCount),
+            "Preservation Records: " + to_string(preservationCount),
+            "Registered Facilities and Museums: " + to_string(facilityCount),
+            "Artifact Transfer Records: " + to_string(transferCount)
+        }
+    );
 }
 
 // GENERATE EXCAVATION SITE REPORT
 
 void generateSiteReport() {
 
-  if (siteCount == 0) {
+    if (siteCount == 0) {
 
-    cout << "\nNo excavation site records available." << endl;
-    return;
-  }
+        printInfoCard(
+            "EXCAVATION SITE REPORT",
+            "No excavation site records are currently available."
+        );
 
- printHorizontalBorder({"EXCAVATION SITE REPORT"});
-  cout << "         EXCAVATION SITE REPORT" << endl;
- printHorizontalBorder({"EXCAVATION SITE REPORT"});
+        return;
+    }
 
-  cout << "\nTotal Registered Sites: " << siteCount << endl;
+    printInfoCard(
+        "EXCAVATION SITE REPORT",
+        "Total Registered Sites: " + to_string(siteCount)
+    );
 
-  for (int i = 0; i < siteCount; i++) {
+    for (int i = 0; i < siteCount; i++) {
 
-    cout << "\n===== SITE RECORD " << i + 1 << " =====" << endl;
-
-    displaySite(i);
-  }
-
-  cout << "\n===== END OF SITE REPORT =====" << endl;
+        displaySite(i);
+    }
 }
 
 // GENERATE ARTIFACT INVENTORY REPORT
 
 void generateArtifactReport() {
 
-  if (artifactCount == 0) {
+    if (artifactCount == 0) {
 
-    cout << "\nNo artifact records available." << endl;
-    return;
-  }
+        printInfoCard(
+            "ARTIFACT INVENTORY REPORT",
+            "No artifact records are currently available."
+        );
 
- printHorizontalBorder({"ARTIFACT INVENTORY REPORT"});
-  cout << "        ARTIFACT INVENTORY REPORT" << endl;
- printHorizontalBorder({"ARTIFACT INVENTORY REPORT"});
+        return;
+    }
 
-  cout << "\nTotal Registered Artifacts: " << artifactCount << endl;
+    printInfoCard(
+        "ARTIFACT INVENTORY REPORT",
+        "Total Registered Artifacts: " + to_string(artifactCount)
+    );
 
-  for (int i = 0; i < artifactCount; i++) {
+    for (int i = 0; i < artifactCount; i++) {
 
-    cout << "\n===== ARTIFACT RECORD " << i + 1 << " =====" << endl;
-
-    displayArtifact(i);
-  }
-
-  cout << "\n===== END OF ARTIFACT REPORT =====" << endl;
+        displayArtifact(i);
+    }
 }
 
 // GENERATE ACTIVITY REPORT
 
 void generateActivityReport() {
 
- printHorizontalBorder({"ACTIVITY REPORT"});
-  cout << "             ACTIVITY REPORT" << endl;
- printHorizontalBorder({"ACTIVITY REPORT"});
+    printInfoCard(
+        "ACTIVITY REPORT",
+        "Overview of preservation activities and artifact transfers."
+    );
 
-  // PRESERVATION ACTIVITIES
+    // PRESERVATION ACTIVITIES
 
-  cout << "\n===== PRESERVATION ACTIVITIES =====" << endl;
+    printInfoCard(
+        "PRESERVATION ACTIVITIES",
+        "Total Preservation Records: " +
+            to_string(preservationCount)
+    );
 
-  cout << "Total Preservation Records: " << preservationCount << endl;
+    if (preservationCount > 0) {
 
-  if (preservationCount > 0) {
+        for (int i = 0; i < preservationCount; i++) {
 
-    for (int i = 0; i < preservationCount; i++) {
+            displayPreservationRecord(i);
+        }
 
-      displayPreservationRecord(i);
+    } else {
+
+        printInfoCard(
+            "PRESERVATION ACTIVITIES",
+            "No preservation activities have been recorded."
+        );
     }
-  } else {
 
-    cout << "No preservation activities recorded." << endl;
-  }
+    // ARTIFACT TRANSFERS
 
-  // ARTIFACT TRANSFERS
+    printInfoCard(
+        "ARTIFACT TRANSFERS",
+        "Total Transfer Records: " +
+            to_string(transferCount)
+    );
 
-  cout << "\n===== ARTIFACT TRANSFERS =====" << endl;
+    if (transferCount > 0) {
 
-  cout << "Total Transfer Records: " << transferCount << endl;
+        for (int i = 0; i < transferCount; i++) {
 
-  if (transferCount > 0) {
+            displayArtifactTransfer(i);
+        }
 
-    for (int i = 0; i < transferCount; i++) {
+    } else {
 
-      displayArtifactTransfer(i);
+        printInfoCard(
+            "ARTIFACT TRANSFERS",
+            "No artifact transfers have been recorded."
+        );
     }
-  } else {
-
-    cout << "No artifact transfers recorded." << endl;
-  }
-
-  cout << "\n===== END OF ACTIVITY REPORT =====" << endl;
 }
 
 // =====================================
