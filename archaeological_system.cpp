@@ -83,33 +83,59 @@ vector<string> getBigLetter(char letter) {
         case 'S': return {"███", "█  ", "███", "  █", "███"};
         case 'Y': return {"█ █", "█ █", " █ ", " █ ", " █ "};
         case 'T': return {"███", " █ ", " █ ", " █ ", " █ "};
-        case 'M': return {"█ █", "███", "███", "█ █", "█ █"};
+      case 'M': return {"█   █ ","██ ██ ","█ █ █ ","█   █ ","█   █ "};
+        case 'N': return {"█  █","██ █","█ ██","█  █","█  █"};
         default: return {"   ", "   ", "   ", "   ", "   "};
     }
 }
 
 
 
-string makeBigTextLine(string word, int row) {
-    string result;
 
-    for (int i = 0; i < word.length(); i++) {
-        result += getBigLetter(word[i])[row];
 
-        if (i < word.length() - 1) {
-            result += " ";
+
+int countVisualColumns(const string& text) {
+    int columns = 0;
+
+    for (unsigned char c : text) {
+        if ((c & 0xC0) != 0x80) {
+            columns++;
         }
     }
 
-    int visualWidth = (word.length() * 3) + word.length() - 1;
-    int leftPadding = (64 - visualWidth) / 2;
-    int rightPadding = 64 - visualWidth - leftPadding;
+    return columns;
+}
+
+string makeBigTextLine(string word, int row, int width = 120) {
+    string result;
+    int visualWidth = 0;
+
+    for (int i = 0; i < word.length(); i++) {
+
+        if (word[i] == ' ') {
+            result += "     ";
+            visualWidth += 5;
+            continue;
+        }
+
+        string letterPattern = getBigLetter(word[i])[row];
+
+        result += letterPattern;
+        visualWidth += countVisualColumns(letterPattern);
+
+        if (i < word.length() - 1 && word[i + 1] != ' ') {
+            result += " ";
+            visualWidth++;
+        }
+    }
+
+    int leftPadding = max(0, (width - visualWidth) / 2);
+    int rightPadding = max(0, width - visualWidth - leftPadding);
 
     return string(leftPadding, ' ') +
            result +
            string(rightPadding, ' ');
 }
-
 
 
 
@@ -170,8 +196,9 @@ int visibleTextLength(const string& text) {
 }
 
 
+
 string getSystemBanner() {
-    const int WIDTH = 64;
+    const int WIDTH = 120;
 
     ostringstream banner;
 
@@ -187,11 +214,11 @@ string getSystemBanner() {
            << string(WIDTH, ' ')
            << "║" << UI::RESET << "\n";
 
-    // ARCHAEOLOGICAL
+    // ARCHAEOLOGICAL MANAGEMENT
     for (int i = 0; i < 5; i++) {
         banner << UI::SANDSTONE << "  ║"
                << UI::PARCHMENT
-               << makeBigTextLine("ARCHAEOLOGICAL", i)
+               << makeBigTextLine("ARCHAEOLOGICAL MANAGEMENT", i, WIDTH)
                << UI::SANDSTONE << "║"
                << UI::RESET << "\n";
     }
@@ -200,7 +227,7 @@ string getSystemBanner() {
     for (int i = 0; i < 5; i++) {
         banner << UI::SANDSTONE << "  ║"
                << UI::TERRACOTTA
-               << makeBigTextLine("SYSTEM", i)
+               << makeBigTextLine("SYSTEM", i, WIDTH)
                << UI::SANDSTONE << "║"
                << UI::RESET << "\n";
     }
@@ -218,6 +245,9 @@ string getSystemBanner() {
     return banner.str();
 }
 
+    
+
+    
 
 // COMPLETE BOX BORDER FOR EVERY DYNAMIC SECTION
 void printDynamicSection(string title, vector<string> content) {
@@ -339,10 +369,13 @@ void printHorizontalBorder(const vector<string>& content) {
 
 
 // LEGACY SYSTEM BANNER
+
 void printSystemBanner() {
     cout << "\n"
-         << UI::PARCHMENT << "  ARCHAEOLOGICAL\n"
-         << UI::TERRACOTTA << "  MANAGEMENT SYSTEM\n\n"
+         << UI::PARCHMENT
+         << "       ARCHAEOLOGICAL MANAGEMENT\n"
+         << UI::TERRACOTTA
+         << "                SYSTEM\n\n"
          << UI::SANDSTONE
          << "  ==================================================\n"
          << UI::PARCHMENT
@@ -351,6 +384,7 @@ void printSystemBanner() {
          << "  ==================================================\n"
          << UI::RESET << "\n";
 }
+
 
 
 // INTERACTIVE MENU
@@ -943,37 +977,42 @@ string readValidatedDescription(string prompt) {
 }
 
 int readValidatedInteger(string prompt) {
-  string input;
+    string input;
 
-  while (true) {
-    cout << prompt;
-    getline(cin >> ws, input);
+    while (true) {
+        cout << "\n"
+             << UI::PARCHMENT
+             << prompt
+             << UI::RESET
+             << " ";
 
-    bool valid = !input.empty();
+        getline(cin >> ws, input);
 
-    for (char c : input) {
-      if (!isdigit(static_cast<unsigned char>(c))) {
-        valid = false;
-        break;
-      }
-    }
+        bool valid = !input.empty();
 
-    if (valid) {
-      try {
-        size_t position;
-        long long number = stoll(input, &position);
-
-        if (position == input.length() &&
-            number <= numeric_limits<int>::max()) {
-          return static_cast<int>(number);
+        for (char c : input) {
+            if (!isdigit(static_cast<unsigned char>(c))) {
+                valid = false;
+                break;
+            }
         }
-      } catch (...) {
-        // Invalid or out-of-range number.
-      }
-    }
 
-    cout << "Invalid input! Please enter whole numbers only.\n";
-  }
+        if (valid) {
+            try {
+                size_t position;
+                long long number = stoll(input, &position);
+
+                if (position == input.length() &&
+                    number <= numeric_limits<int>::max()) {
+                    return static_cast<int>(number);
+                }
+            } catch (...) {
+                // Invalid or out-of-range number.
+            }
+        }
+
+        cout << "\nInvalid input! Please enter whole numbers only.\n";
+    }
 }
 
 string readValidatedDigits(string prompt) {
@@ -1027,163 +1066,230 @@ char readBackConfirmation(string prompt) {
 }
 
 
+
 void registerUser() {
-  string fullname, username, password, confirmPassword;
-  string savedUsername, savedPassword, savedName;
-  string line;
+    string fullname, username, password, confirmPassword;
+    string savedUsername, savedPassword, savedName;
+    string line;
 
-  int step = 0;
+    int step = 0;
 
-  cout << "\n===== CREATE USER ACCOUNT =====\n";
-  
+    const int WIDTH = 60;
 
-  cout << "\nPASSWORD REQUIREMENTS:\n";
-  cout << "- At least 8 characters\n";
-  cout << "- Maximum of 15 characters\n";
-  cout << "- Must contain at least one letter (A-Z)\n";
-  cout << "- Must contain at least one number (0-9)\n";
-  cout << "- Must contain at least one special character\n";
-  cout << "- Allowed special characters: _ - * @ # $ % & ! + ? .\n";
-  cout << "- No spaces or other special characters allowed\n";
+    cout << "\n";
 
-  while (step < 4) {
+    // TOP BORDER
+    cout << UI::SANDSTONE << "  ╔"
+         << repeatUtf8("═", WIDTH)
+         << "╗" << UI::RESET << "\n";
 
-    // FULL NAME
-    if (step == 0) {
-      fullname = readValidatedName("Enter Full Name:");
+    // TITLE
+    string title = "CREATE USER ACCOUNT";
+    int titlePadding = (WIDTH - title.length()) / 2;
 
-      if (fullname == "0") {
-        cout << "\nReturning to account menu...\n";
+    cout << UI::SANDSTONE << "  ║"
+         << string(titlePadding, ' ')
+         << UI::PARCHMENT << title
+         << UI::SANDSTONE
+         << string(WIDTH - titlePadding - title.length(), ' ')
+         << "║" << UI::RESET << "\n";
+
+    // TITLE DIVIDER
+    cout << UI::SANDSTONE << "  ╠"
+         << repeatUtf8("═", WIDTH)
+         << "╣" << UI::RESET << "\n";
+
+    // EMPTY LINE
+    cout << UI::SANDSTONE << "  ║"
+         << string(WIDTH, ' ')
+         << "║" << UI::RESET << "\n";
+
+    // PASSWORD REQUIREMENTS TITLE
+    string heading = "PASSWORD REQUIREMENTS:";
+    int headingPadding = (WIDTH - heading.length()) / 2;
+
+    cout << UI::SANDSTONE << "  ║"
+         << string(headingPadding, ' ')
+         << UI::PARCHMENT << heading
+         << UI::SANDSTONE
+         << string(WIDTH - headingPadding - heading.length(), ' ')
+         << "║" << UI::RESET << "\n";
+
+    cout << UI::SANDSTONE << "  ║"
+         << string(WIDTH, ' ')
+         << "║" << UI::RESET << "\n";
+
+    // REQUIREMENTS
+    vector<string> requirements = {
+        "- At least 8 characters",
+        "- Maximum of 15 characters",
+        "- Must contain at least one letter (A-Z)",
+        "- Must contain at least one number (0-9)",
+        "- Must contain at least one special character",
+        "- Allowed special characters: _ - * @ # $ % & ! + ? .",
+        "- No spaces or other special characters allowed"
+    };
+
+    for (const string& requirement : requirements) {
+        cout << UI::SANDSTONE << "  ║  "
+             << UI::PARCHMENT << requirement
+             << string(WIDTH - 2 - requirement.length(), ' ')
+             << UI::SANDSTONE << "║"
+             << UI::RESET << "\n";
+    }
+
+    // EMPTY LINE
+    cout << UI::SANDSTONE << "  ║"
+         << string(WIDTH, ' ')
+         << "║" << UI::RESET << "\n";
+
+    // BOTTOM BORDER
+    cout << UI::SANDSTONE << "  ╚"
+         << repeatUtf8("═", WIDTH)
+         << "╝" << UI::RESET << "\n\n";
+
+    while (step < 4) {
+
+        // FULL NAME
+        if (step == 0) {
+            fullname = readValidatedName("Enter Full Name:");
+
+            if (fullname == "0") {
+                cout << "\nReturning to account menu...\n";
+                return;
+            }
+
+            step++;
+        }
+
+        // USERNAME
+        else if (step == 1) {
+            username = readValidatedUsername("Create Username:");
+
+            if (username == "0") {
+                step--;
+                continue;
+            }
+
+            ifstream file("users.txt");
+            bool usernameExists = false;
+
+            while (getline(file, line)) {
+                stringstream ss(line);
+
+                getline(ss, savedName, '|');
+                getline(ss, savedUsername, '|');
+                getline(ss, savedPassword, '|');
+
+                if (username == savedUsername) {
+                    usernameExists = true;
+                    break;
+                }
+            }
+
+            file.close();
+
+            if (usernameExists) {
+                cout << "\nUsername already exists! Please try another.\n";
+                continue;
+            }
+
+            step++;
+        }
+
+        // PASSWORD
+        else if (step == 2) {
+            bool validPassword = false;
+
+            while (!validPassword) {
+                bool hasLetter = false;
+                bool hasNumber = false;
+                bool hasSpecial = false;
+
+                cout << "\n"
+                     << colorBackInstruction("Create Password (0 = Back): ");
+                getline(cin, password);
+
+                if (password == "0") {
+                    step--;
+                    break;
+                }
+
+                if (password.length() > 15) {
+                    cout << "\nPassword too long! Maximum of 15 characters allowed.\n";
+                    continue;
+                }
+
+                validPassword = password.length() >= 8;
+
+                for (char c : password) {
+                    if (isalpha(static_cast<unsigned char>(c))) {
+                        hasLetter = true;
+                    } else if (isdigit(static_cast<unsigned char>(c))) {
+                        hasNumber = true;
+                    } else if (string("_-*@#$%&!+?.").find(c) != string::npos) {
+                        hasSpecial = true;
+                    } else {
+                        validPassword = false;
+                    }
+                }
+
+                if (!hasLetter || !hasNumber || !hasSpecial) {
+                    validPassword = false;
+                }
+
+                if (!validPassword) {
+                    cout << "\nInvalid password!\n";
+                    cout << "Your password must follow all the requirements.\n";
+                }
+            }
+
+            if (validPassword) {
+                step++;
+            }
+        }
+
+        // CONFIRM PASSWORD
+        else if (step == 3) {
+            cout << "\n"
+                 << colorBackInstruction("Confirm Password (0 = Back): ");
+            getline(cin, confirmPassword);
+
+            if (confirmPassword == "0") {
+                step--;
+                continue;
+            }
+
+            if (confirmPassword.length() > 15) {
+                cout << "\nPassword too long! Maximum of 15 characters allowed.\n";
+                continue;
+            }
+
+            if (password != confirmPassword) {
+                cout << "\nPasswords do not match! Please try again.\n";
+                continue;
+            }
+
+            step++;
+        }
+    }
+
+    // SAVE ACCOUNT ONLY AFTER ALL INPUTS ARE VALID
+    ofstream output("users.txt", ios::app);
+
+    if (!output) {
+        cout << "\nUnable to save account. Please try again.\n";
         return;
-      }
-
-      step++;
     }
 
-    // USERNAME
-    else if (step == 1) {
-      username = readValidatedUsername("Create Username:");
+    output << fullname << "|" << username << "|" << password << "\n";
 
-      if (username == "0") {
-        step--;
-        continue;
-      }
+    output.close();
 
-      ifstream file("users.txt");
-      bool usernameExists = false;
-
-      while (getline(file, line)) {
-        stringstream ss(line);
-
-        getline(ss, savedName, '|');
-        getline(ss, savedUsername, '|');
-        getline(ss, savedPassword, '|');
-
-        if (username == savedUsername) {
-          usernameExists = true;
-          break;
-        }
-      }
-
-      file.close();
-
-      if (usernameExists) {
-        cout << "\nUsername already exists! Please try another.\n";
-        continue;
-      }
-
-      step++;
-    }
-
-    // PASSWORD
-    else if (step == 2) {
-      bool validPassword = false;
-
-      while (!validPassword) {
-        bool hasLetter = false;
-        bool hasNumber = false;
-        bool hasSpecial = false;
-
-        cout << "\n" << colorBackInstruction("Create Password (0 = Back): ");
-        getline(cin, password);
-
-        if (password == "0") {
-          step--;
-          break;
-        }
-
-        if (password.length() > 15) {
-          cout << "\nPassword too long! Maximum of 15 characters allowed.\n";
-          continue;
-        }
-
-        validPassword = password.length() >= 8;
-
-        for (char c : password) {
-          if (isalpha(static_cast<unsigned char>(c))) {
-            hasLetter = true;
-          } else if (isdigit(static_cast<unsigned char>(c))) {
-            hasNumber = true;
-          } else if (string("_-*@#$%&!+?.").find(c) != string::npos) {
-            hasSpecial = true;
-          } else {
-            validPassword = false;
-          }
-        }
-
-        if (!hasLetter || !hasNumber || !hasSpecial) {
-          validPassword = false;
-        }
-
-        if (!validPassword) {
-          cout << "\nInvalid password!\n";
-          cout << "Your password must follow all the requirements.\n";
-        }
-      }
-
-      if (validPassword) {
-        step++;
-      }
-    }
-
-    // CONFIRM PASSWORD
-    else if (step == 3) {
-      cout << "\n" << colorBackInstruction("Confirm Password (0 = Back): ");
-      getline(cin, confirmPassword);
-
-      if (confirmPassword == "0") {
-        step--;
-        continue;
-      }
-      if (confirmPassword.length() > 15) {
-        cout << "\nPassword too long! Maximum of 15 characters allowed.\n";
-        continue;
-      }
-
-      if (password != confirmPassword) {
-        cout << "\nPasswords do not match! Please try again.\n";
-        continue;
-      }
-
-      step++;
-    }
-  }
-
-  // SAVE ACCOUNT ONLY AFTER ALL INPUTS ARE VALID
-  ofstream output("users.txt", ios::app);
-
-  if (!output) {
-    cout << "\nUnable to save account. Please try again.\n";
-    return;
-  }
-
-  output << fullname << "|" << username << "|" << password << "\n";
-
-  output.close();
-
-  cout << "\nAccount created successfully!\n";
-  cout << "You can now log in.\n";
+    cout << "\nAccount created successfully!\n";
+    cout << "You can now log in.\n";
 }
+
 
 bool loginUser() {
   string username, password;
@@ -1294,7 +1400,7 @@ void userMenu() {
                          "[4] Artifact Age Estimation",
                          "[5] Excavation Team Management",
                          "[6] Preservation Management", "[7] Log Out"});
-    choice = readValidatedInteger("Enter your choice: ");
+    choice = readValidatedInteger("Enter your choice:");
 
     switch (choice) {
     case 1:
@@ -1662,7 +1768,7 @@ string cleanBackPrompt(string prompt) {
 }
 
 string colorBackInstruction(string prompt) {
-    const string instruction = "(0 = Back";
+    const string instruction = "(0 = Back)";
     size_t position = prompt.find(instruction);
 
     if (position != string::npos) {
@@ -3698,13 +3804,13 @@ void updateClassification() {
 
             updatedClassification = classifications[index];
 
-            printInfoCard(
-                "CURRENT CLASSIFICATION",
-                {
-                    "Artifact Name: " + artifacts[artifactIndex].artifactName,
-                    "Current Category: " + updatedClassification.category
-                }
-            );
+            printRecordCard(
+    "CURRENT CLASSIFICATION",
+    {
+        "Artifact Name: " + artifacts[artifactIndex].artifactName,
+        "Current Category: " + updatedClassification.category
+    }
+);
 
             step++;
         }
@@ -4152,7 +4258,7 @@ void displayAgeEstimate(int index) {
 
         int periodIndex = record.periodEstimates[i].periodIndex - 1;
 
-        if (periodIndex < 0 || periodIndex >= historicalPeriodCount) {
+        if (periodIndex < 0 || periodIndex >= 5) {
             continue;
         }
 
@@ -4289,14 +4395,14 @@ void estimateArtifactAge() {
         newRecord.artifactDescription =
             artifacts[artifactIndex].discoveryDescription;
 
-        printInfoCard(
-            "REGISTERED ARTIFACT DETAILS",
-            {
-                "Artifact ID: " + newRecord.recordID,
-                "Artifact Name: " + newRecord.artifactName,
-                "Current Description: " + newRecord.artifactDescription
-            }
-        );
+        printRecordCard(
+    "REGISTERED ARTIFACT DETAILS",
+    {
+        "Artifact ID: " + newRecord.recordID,
+        "Artifact Name: " + newRecord.artifactName,
+        "Current Description: " + newRecord.artifactDescription
+    }
+);
 
         while (!validateArtifactDescription(
             newRecord.artifactDescription, matches)) {
