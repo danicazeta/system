@@ -2648,170 +2648,211 @@ string readBackDate(string prompt, bool allowFuture = false) {
 }
 
 // REGISTER NEW ARTIFACT
-
+      
 void registerArtifact() {
 
-  if (artifactCount >= MAX_ARTIFACTS) {
-    cout << "\nMaximum number of artifacts reached!" << endl;
-    return;
-  }
-
-  if (siteCount == 0) {
-    cout << "\nNo excavation sites registered yet." << endl;
-    cout << "Please register an excavation site first." << endl;
-    return;
-  }
-
-  Artifact newArtifact;
-
-  int step = 0;
-  int siteIndex = -1;
-
-  cout << "\n===== REGISTER NEW ARTIFACT =====" << endl;
-
-  cout << "\n===== AVAILABLE EXCAVATION SITES =====" << endl;
-  viewSites();
-
-  while (step < 6) {
-
-    switch (step) {
-
-    case 0:
-      newArtifact.siteID = readBackText("Enter Excavation Site ID:");
-
-      if (newArtifact.siteID == "0") {
-        cout << "\nRegistration cancelled.\n";
+    if (artifactCount >= MAX_ARTIFACTS) {
+        printErrorCard(
+            "ARTIFACT REGISTRATION FAILED",
+            "The maximum number of artifacts has been reached."
+        );
         return;
-      }
-
-      siteIndex = findSite(newArtifact.siteID);
-
-      if (siteIndex == -1) {
-        cout << "\nInvalid Site ID! Please try again.\n";
-        viewSites();
-        continue;
-      }
-
-      cout << "\nExcavation Site: " << sites[siteIndex].siteName << endl;
-
-      step++;
-      break;
-
-    case 1:
-      newArtifact.artifactName = readValidatedName("Enter Artifact Name:");
-
-      if (newArtifact.artifactName == "0") {
-        step--;
-      } else {
-        step++;
-      }
-      break;
-
-    case 2:
-      newArtifact.discoveryDate = readBackDate("Enter Discovery Date:");
-
-      if (newArtifact.discoveryDate == "0") {
-        step--;
-      } else {
-        step++;
-      }
-      break;
-
-    case 3:
-      newArtifact.discoverer = readValidatedName("Enter Discoverer's Name:");
-
-      if (newArtifact.discoverer == "0") {
-        step--;
-      } else {
-        step++;
-      }
-      break;
-
-    case 4:
-      newArtifact.excavationGrid =
-          readBackText("Enter Excavation Grid or Area:");
-
-      if (newArtifact.excavationGrid == "0") {
-        step--;
-      } else {
-        step++;
-      }
-      break;
-
-    case 5:
-      newArtifact.discoveryDescription =
-          readBackText("Enter Discovery Description:");
-
-      if (newArtifact.discoveryDescription == "0") {
-        step--;
-      } else {
-        step++;
-      }
-      break;
     }
-  }
 
-  newArtifact.artifactID = nextArtifactID++;
+    if (siteCount == 0) {
+        printErrorCard(
+            "NO EXCAVATION SITES AVAILABLE",
+            "Please register an excavation site before registering an artifact."
+        );
+        return;
+    }
 
-  artifacts[artifactCount] = newArtifact;
-  artifactCount++;
+    Artifact newArtifact;
 
-  saveArtifacts();
+    int step = 0;
+    int siteIndex = -1;
 
-  cout << "\nArtifact successfully registered!" << endl;
-  cout << "Assigned Artifact ID: " << newArtifact.artifactID << endl;
+    printDynamicSection("REGISTER NEW ARTIFACT", {});
+
+    printInfoCard(
+        "AVAILABLE EXCAVATION SITES",
+        "Select the excavation site where the artifact was discovered."
+    );
+
+    viewSites();
+
+    while (step < 6) {
+
+        switch (step) {
+
+        case 0:
+            newArtifact.siteID = readBackText("Enter Excavation Site ID:");
+
+            if (newArtifact.siteID == "0") {
+                printInfoCard(
+                    "REGISTRATION CANCELLED",
+                    "Returning to the Artifact Management menu."
+                );
+                return;
+            }
+
+            siteIndex = findSite(newArtifact.siteID);
+
+            if (siteIndex == -1) {
+                printErrorCard(
+                    "INVALID EXCAVATION SITE",
+                    "The entered Site ID does not exist. Please try again."
+                );
+                viewSites();
+                continue;
+            }
+
+            printInfoCard(
+                "EXCAVATION SITE SELECTED",
+                "Selected site: " + sites[siteIndex].siteName
+            );
+
+            step++;
+            break;
+
+        case 1:
+            newArtifact.artifactName =
+                readValidatedName("Enter Artifact Name:");
+
+            if (newArtifact.artifactName == "0") {
+                step--;
+            } else {
+                step++;
+            }
+            break;
+
+        case 2:
+            newArtifact.discoveryDate =
+                readBackDate("Enter Discovery Date:");
+
+            if (newArtifact.discoveryDate == "0") {
+                step--;
+            } else {
+                step++;
+            }
+            break;
+
+        case 3:
+            newArtifact.discoverer =
+                readValidatedName("Enter Discoverer's Name:");
+
+            if (newArtifact.discoverer == "0") {
+                step--;
+            } else {
+                step++;
+            }
+            break;
+
+        case 4:
+            newArtifact.excavationGrid =
+                readBackText("Enter Excavation Grid or Area:");
+
+            if (newArtifact.excavationGrid == "0") {
+                step--;
+            } else {
+                step++;
+            }
+            break;
+
+        case 5:
+            newArtifact.discoveryDescription =
+                readBackText("Enter Discovery Description:");
+
+            if (newArtifact.discoveryDescription == "0") {
+                step--;
+            } else {
+                step++;
+            }
+            break;
+        }
+    }
+
+    newArtifact.artifactID = nextArtifactID++;
+
+    artifacts[artifactCount] = newArtifact;
+    artifactCount++;
+
+    saveArtifacts();
+
+    printRecordCard(
+        "ARTIFACT REGISTERED",
+        {
+            UI::MOSS_GREEN +
+                "The artifact has been successfully registered." +
+                UI::RESET,
+            "Assigned Artifact ID: " + to_string(newArtifact.artifactID),
+            "Artifact Name: " + newArtifact.artifactName,
+            "Excavation Site: " + sites[siteIndex].siteName,
+            "Excavation Site ID: " + newArtifact.siteID,
+            "Discovery Date: " + newArtifact.discoveryDate,
+            "Discoverer: " + newArtifact.discoverer,
+            "Excavation Grid: " + newArtifact.excavationGrid,
+            "Description: " + newArtifact.discoveryDescription
+        }
+    );
 }
 
 // VIEW ALL ARTIFACTS
 
 void viewArtifacts() {
 
-  if (artifactCount == 0) {
-    cout << "\nNo artifacts registered yet." << endl;
-    return;
-  }
+    if (artifactCount == 0) {
+        printInfoCard(
+            "ARTIFACT RECORDS",
+            "No artifacts have been registered yet."
+        );
+        return;
+    }
 
-  cout << "\n===== REGISTERED ARTIFACTS =====" << endl;
+    printInfoCard(
+        "REGISTERED ARTIFACTS",
+        "Total registered artifacts: " + to_string(artifactCount)
+    );
 
-  for (int i = 0; i < artifactCount; i++) {
-
-    displayArtifact(i);
-  }
+    for (int i = 0; i < artifactCount; i++) {
+        displayArtifact(i);
+    }
 }
+
 // DISPLAY ARTIFACT INFORMATION
 
+
 void displayArtifact(int index) {
-  printHorizontalBorder({
-      "Artifact ID: " + to_string(artifacts[index].artifactID),
-      "Artifact Name: " + artifacts[index].artifactName,
-      "Excavation Site ID: " + artifacts[index].siteID,
-      "Excavation Site: " + (findSite(artifacts[index].siteID) != -1
-          ? sites[findSite(artifacts[index].siteID)].siteName : ""),
-      "Discovery Date: " + artifacts[index].discoveryDate,
-      "Discoverer: " + artifacts[index].discoverer,
-      "Excavation Grid: " + artifacts[index].excavationGrid,
-      "Description: " + artifacts[index].discoveryDescription
-  });
 
-  cout << "Artifact ID: " << artifacts[index].artifactID << endl;
-  cout << "Artifact Name: " << artifacts[index].artifactName << endl;
-  cout << "Excavation Site ID: " << artifacts[index].siteID << endl;
+    if (index < 0 || index >= artifactCount) {
+        printErrorCard(
+            "INVALID ARTIFACT RECORD",
+            "The requested artifact record is invalid."
+        );
+        return;
+    }
 
-  int siteIndex = findSite(artifacts[index].siteID);
+    int siteIndex = findSite(artifacts[index].siteID);
 
-  if (siteIndex != -1) {
-    cout << "Excavation Site: " << sites[siteIndex].siteName << endl;
-  }
+    string siteName = "Unknown or unavailable";
 
-  cout << "Discovery Date: " << artifacts[index].discoveryDate << endl;
-  cout << "Discoverer: " << artifacts[index].discoverer << endl;
-  cout << "Excavation Grid: " << artifacts[index].excavationGrid << endl;
-  cout << "Description: " << artifacts[index].discoveryDescription << endl;
+    if (siteIndex != -1) {
+        siteName = sites[siteIndex].siteName;
+    }
 
-  printHorizontalBorder({
-      "Artifact ID: " + to_string(artifacts[index].artifactID),
-      "Description: " + artifacts[index].discoveryDescription
-  });
+    printRecordCard(
+        "ARTIFACT DETAILS",
+        {
+            "Artifact ID: " + to_string(artifacts[index].artifactID),
+            "Artifact Name: " + artifacts[index].artifactName,
+            "Excavation Site ID: " + artifacts[index].siteID,
+            "Excavation Site: " + siteName,
+            "Discovery Date: " + artifacts[index].discoveryDate,
+            "Discoverer: " + artifacts[index].discoverer,
+            "Excavation Grid: " + artifacts[index].excavationGrid,
+            "Description: " + artifacts[index].discoveryDescription
+        }
+    );
 }
 
 // FIND ARTIFACT USING ID
@@ -2832,191 +2873,248 @@ int findArtifact(int id) {
 
 void searchArtifact() {
 
-  
-
-  int id = readBackInteger("\nEnter Artifact ID to Search:");
-
-  if (id == 0) {
-    cout << "\nReturning to Artifact menu...\n";
-    return;
-  }
-
-  int index = findArtifact(id);
-
-  if (index == -1) {
-    cout << "\nArtifact not found!" << endl;
-    return;
-  }
-
-  cout << "\n===== ARTIFACT RECORD FOUND =====" << endl;
-
-  displayArtifact(index);
-}
-// UPDATE ARTIFACT INFORMATION
-
-void updateArtifact() {
-
-
-  int id = readBackInteger("\nEnter Artifact ID to Update:");
-
-  if (id == 0) {
-    cout << "\nReturning to Artifact menu...\n";
-    return;
-  }
-
-  int index = findArtifact(id);
-
-  if (index == -1) {
-    cout << "\nArtifact not found!" << endl;
-    return;
-  }
-
-  Artifact updatedArtifact = artifacts[index];
-
-  int step = 0;
-  int siteIndex = -1;
-
-  cout << "\n===== UPDATE ARTIFACT INFORMATION =====" << endl;
-  cout << "\nCurrent Artifact Name: " << updatedArtifact.artifactName << endl;
-
-  cout << "\n===== AVAILABLE EXCAVATION SITES =====" << endl;
-  viewSites();
-
-  while (step < 6) {
-
-    switch (step) {
-
-    case 0:
-      updatedArtifact.siteID = readBackText("Enter New Excavation Site ID:");
-
-      if (updatedArtifact.siteID == "0") {
-        cout << "\nUpdate cancelled.\n";
-        return;
-      }
-
-      siteIndex = findSite(updatedArtifact.siteID);
-
-      if (siteIndex == -1) {
-        cout << "\nInvalid Site ID! Please try again.\n";
-        viewSites();
-        continue;
-      }
-
-      step++;
-      break;
-
-    case 1:
-      updatedArtifact.artifactName =
-          readValidatedName("Enter New Artifact Name:");
-
-      if (updatedArtifact.artifactName == "0") {
-        step--;
-      } else {
-        step++;
-      }
-      break;
-
-    case 2:
-      updatedArtifact.discoveryDate = readBackDate("Enter New Discovery Date:");
-
-      if (updatedArtifact.discoveryDate == "0") {
-        step--;
-      } else {
-        step++;
-      }
-      break;
-
-    case 3:
-      updatedArtifact.discoverer =
-          readValidatedName("Enter New Discoverer's Name:");
-
-      if (updatedArtifact.discoverer == "0") {
-        step--;
-      } else {
-        step++;
-      }
-      break;
-
-    case 4:
-      updatedArtifact.excavationGrid =
-          readBackText("Enter New Excavation Grid or Area:");
-
-      if (updatedArtifact.excavationGrid == "0") {
-        step--;
-      } else {
-        step++;
-      }
-      break;
-
-    case 5:
-      updatedArtifact.discoveryDescription =
-          readBackText("Enter New Discovery Description:");
-
-      if (updatedArtifact.discoveryDescription == "0") {
-        step--;
-      } else {
-        step++;
-      }
-      break;
-    }
-  }
-
-  artifacts[index] = updatedArtifact;
-
-  saveArtifacts();
-
-  cout << "\nArtifact information successfully updated!" << endl;
-}
-
-// DELETE ARTIFACT RECORD
-
-void deleteArtifact() {
-
-
-  while (true) {
-
-    int id = readBackInteger("\nEnter Artifact ID to Delete:");
+    int id = readBackInteger("\nEnter Artifact ID to Search:");
 
     if (id == 0) {
-      cout << "\nReturning to Artifact menu...\n";
-      return;
+        printInfoCard(
+            "SEARCH CANCELLED",
+            "Returning to the Artifact Management menu."
+        );
+        return;
     }
 
     int index = findArtifact(id);
 
     if (index == -1) {
-      cout << "\nArtifact not found!" << endl;
-      return;
+        printErrorCard(
+            "ARTIFACT NOT FOUND",
+            "No artifact matched the entered Artifact ID."
+        );
+        return;
     }
 
-    cout << "\nArtifact Name: " << artifacts[index].artifactName << endl;
+    printSuccessCard(
+        "ARTIFACT FOUND",
+        "The requested artifact record has been successfully located."
+    );
 
-    char confirmation = readBackConfirmation(
-        "Are you sure you want to delete this artifact? (Y/N):");
-
-    if (confirmation == 'B') {
-      continue;
-    }
-
-    if (confirmation == 'Y') {
-
-      for (int i = index; i < artifactCount - 1; i++) {
-        artifacts[i] = artifacts[i + 1];
-      }
-
-      artifactCount--;
-      saveArtifacts();
-
-      cout << "\nArtifact record successfully deleted!" << endl;
-
-    } else {
-
-      cout << "\nDeletion cancelled." << endl;
-    }
-
-    return;
-  }
+    displayArtifact(index);
 }
+
+// UPDATE ARTIFACT INFORMATION
+
+
+void updateArtifact() {
+
+    int id = readBackInteger("\nEnter Artifact ID to Update:");
+
+    if (id == 0) {
+        printInfoCard(
+            "UPDATE CANCELLED",
+            "Returning to the Artifact Management menu."
+        );
+        return;
+    }
+
+    int index = findArtifact(id);
+
+    if (index == -1) {
+        printErrorCard(
+            "ARTIFACT NOT FOUND",
+            "No artifact matched the entered Artifact ID."
+        );
+        return;
+    }
+
+    Artifact updatedArtifact = artifacts[index];
+
+    int step = 0;
+    int siteIndex = -1;
+
+    printInfoCard(
+        "CURRENT ARTIFACT",
+        "Artifact Name: " + updatedArtifact.artifactName
+    );
+
+    printDynamicSection("UPDATE ARTIFACT INFORMATION", {});
+
+    printInfoCard(
+        "AVAILABLE EXCAVATION SITES",
+        "Select the new excavation site for this artifact."
+    );
+
+    viewSites();
+
+    while (step < 6) {
+
+        switch (step) {
+
+        case 0:
+            updatedArtifact.siteID =
+                readBackText("Enter New Excavation Site ID:");
+
+            if (updatedArtifact.siteID == "0") {
+                printInfoCard(
+                    "UPDATE CANCELLED",
+                    "No changes were saved."
+                );
+                return;
+            }
+
+            siteIndex = findSite(updatedArtifact.siteID);
+
+            if (siteIndex == -1) {
+                printErrorCard(
+                    "INVALID EXCAVATION SITE",
+                    "The entered Site ID does not exist. Please try again."
+                );
+                viewSites();
+                continue;
+            }
+
+            step++;
+            break;
+
+        case 1:
+            updatedArtifact.artifactName =
+                readValidatedName("Enter New Artifact Name:");
+
+            if (updatedArtifact.artifactName == "0") {
+                step--;
+            } else {
+                step++;
+            }
+            break;
+
+        case 2:
+            updatedArtifact.discoveryDate =
+                readBackDate("Enter New Discovery Date:");
+
+            if (updatedArtifact.discoveryDate == "0") {
+                step--;
+            } else {
+                step++;
+            }
+            break;
+
+        case 3:
+            updatedArtifact.discoverer =
+                readValidatedName("Enter New Discoverer's Name:");
+
+            if (updatedArtifact.discoverer == "0") {
+                step--;
+            } else {
+                step++;
+            }
+            break;
+
+        case 4:
+            updatedArtifact.excavationGrid =
+                readBackText("Enter New Excavation Grid or Area:");
+
+            if (updatedArtifact.excavationGrid == "0") {
+                step--;
+            } else {
+                step++;
+            }
+            break;
+
+        case 5:
+            updatedArtifact.discoveryDescription =
+                readBackText("Enter New Discovery Description:");
+
+            if (updatedArtifact.discoveryDescription == "0") {
+                step--;
+            } else {
+                step++;
+            }
+            break;
+        }
+    }
+
+    artifacts[index] = updatedArtifact;
+
+    saveArtifacts();
+
+    printSuccessCard(
+        "ARTIFACT UPDATED",
+        "The artifact information has been successfully updated."
+    );
+
+    displayArtifact(index);
+}
+
+
+// DELETE ARTIFACT RECORD
+
+
+void deleteArtifact() {
+
+    while (true) {
+
+        int id = readBackInteger("\nEnter Artifact ID to Delete:");
+
+        if (id == 0) {
+            printInfoCard(
+                "DELETION CANCELLED",
+                "Returning to the Artifact Management menu."
+            );
+            return;
+        }
+
+        int index = findArtifact(id);
+
+        if (index == -1) {
+            printErrorCard(
+                "ARTIFACT NOT FOUND",
+                "No artifact matched the entered Artifact ID."
+            );
+            return;
+        }
+
+        printRecordCard(
+            "ARTIFACT SELECTED FOR DELETION",
+            {
+                "Artifact ID: " + to_string(artifacts[index].artifactID),
+                "Artifact Name: " + artifacts[index].artifactName,
+                "Excavation Site ID: " + artifacts[index].siteID
+            }
+        );
+
+        char confirmation = readBackConfirmation(
+            "Are you sure you want to delete this artifact? (Y/N):"
+        );
+
+        if (confirmation == 'B') {
+            continue;
+        }
+
+        if (confirmation == 'Y') {
+
+            for (int i = index; i < artifactCount - 1; i++) {
+                artifacts[i] = artifacts[i + 1];
+            }
+
+            artifactCount--;
+            saveArtifacts();
+
+            printSuccessCard(
+                "ARTIFACT DELETED",
+                "The artifact record has been successfully deleted."
+            );
+
+        } else {
+
+            printInfoCard(
+                "DELETION CANCELLED",
+                "The artifact record was not deleted."
+            );
+        }
+
+        return;
+    }
+}
+
 
 // ========================================
 // ARTIFACT FILE HANDLING
