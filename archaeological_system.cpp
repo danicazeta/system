@@ -58,43 +58,53 @@ TwoScreenBuffer *screenHistory = nullptr;
 // DYNAMIC SYSTEM LAYOUT FUNCTIONS
 // ==========================================
 
-
-
-
-
-
 string getSystemBanner() {
     const string RESET = "\033[0m";
     const string CYAN = "\033[1;38;2;45;220;235m";
     const string YELLOW = "\033[1;38;2;255;210;55m";
 
-    const int WIDTH = 52;
+    const int WIDTH = 64;
+    const int TITLE_WIDTH = 21;
+
+    const int LEFT_SPACE = (WIDTH - TITLE_WIDTH) / 2;
+    const int RIGHT_SPACE = WIDTH - TITLE_WIDTH - LEFT_SPACE;
 
     ostringstream banner;
 
     banner << "\n";
 
-    // Top border
+    // Top decorative border
     banner << CYAN << "  ╔"
-           << string(WIDTH, '=')
+           << string(WIDTH, '═')
            << "╗" << RESET << "\n";
 
-    // Centered title
+    // Empty space above title
     banner << CYAN << "  ║"
-           << string(15, ' ')
-           << "𝗔𝗥𝗖𝗛𝗔𝗘𝗢𝗟𝗢𝗚𝗜𝗖𝗔𝗟"
-           << " " << YELLOW << "𝗦𝗬𝗦𝗧𝗘𝗠"
-           << CYAN << string(16, ' ')
+           << string(WIDTH, ' ')
            << "║" << RESET << "\n";
 
-    // Bottom border
+    // Main centered title
+    banner << CYAN << "  ║"
+           << string(LEFT_SPACE, ' ')
+           << "𝗔𝗥𝗖𝗛𝗔𝗘𝗢𝗟𝗢𝗚𝗜𝗖𝗔𝗟"
+           << " "
+           << YELLOW << "𝗦𝗬𝗦𝗧𝗘𝗠"
+           << CYAN
+           << string(RIGHT_SPACE, ' ')
+           << "║" << RESET << "\n";
+
+    // Empty space below title
+    banner << CYAN << "  ║"
+           << string(WIDTH, ' ')
+           << "║" << RESET << "\n";
+
+    // Bottom decorative border
     banner << CYAN << "  ╚"
-           << string(WIDTH, '=')
+           << string(WIDTH, '═')
            << "╝" << RESET << "\n\n";
 
     return banner.str();
 }
-
 
 
 void printDynamicSection(string title, vector<string> content) {
