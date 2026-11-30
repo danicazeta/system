@@ -3311,216 +3311,266 @@ string suggestClassification(string artifactName, string material,
 
 string confirmClassification(string suggested) {
 
-  while (true) {
-    cout << "\n===== SYSTEM CLASSIFICATION RESULT =====" << endl;
+    while (true) {
 
-    if (suggested != "No clear match") {
-      cout << "Suggested Category: " << suggested << endl;
+        if (suggested != "No clear match") {
 
-      char confirmation =
-          readBackConfirmation("Confirm this classification? (Y/N): ");
+            printInfoCard(
+                "SYSTEM CLASSIFICATION RESULT",
+                "Suggested Category: " + suggested
+            );
 
-      if (confirmation == 'B') {
-        return "0";
-      }
+            char confirmation =
+                readBackConfirmation("Confirm this classification? (Y/N): ");
 
-      if (confirmation == 'Y') {
-        return suggested;
-      }
-    } else {
-      cout << "The system could not identify a clear category." << endl;
+            if (confirmation == 'B') {
+                return "0";
+            }
+
+            if (confirmation == 'Y') {
+                printSuccessCard(
+                    "CLASSIFICATION CONFIRMED",
+                    "The suggested category has been accepted."
+                );
+                return suggested;
+            }
+
+        } else {
+
+            printInfoCard(
+                "NO CLEAR CLASSIFICATION",
+                "The system could not identify a clear category. Please select one manually."
+            );
+        }
+
+        printRecordCard(
+            "SELECT CLASSIFICATION MANUALLY",
+            {
+                "1. " + classificationOptions[0][0],
+                "2. " + classificationOptions[1][0],
+                "3. " + classificationOptions[2][0],
+                "4. " + classificationOptions[3][0],
+                "5. " + classificationOptions[4][0]
+            }
+        );
+
+        int choice = readBackInteger("Enter your preferred category:");
+
+        if (choice == 0) {
+            return "0";
+        }
+
+        if (choice >= 1 && choice <= 5) {
+            return classificationOptions[choice - 1][0];
+        }
+
+        printErrorCard(
+            "INVALID CLASSIFICATION",
+            "Please choose a category from 1 to 5."
+        );
     }
-
-    cout << "\n===== SELECT CLASSIFICATION MANUALLY =====" << endl;
-
-    for (int i = 0; i < 5; i++) {
-      cout << i + 1 << ". " << classificationOptions[i][0] << endl;
-    }
-
-    int choice = readBackInteger("\nEnter your preferred category: ");
-
-    if (choice == 0) {
-      return "0";
-    }
-
-    if (choice >= 1 && choice <= 5) {
-      return classificationOptions[choice - 1][0];
-    }
-
-    cout << "\nInvalid selection! Please choose from 1 to 5.\n";
-  }
 }
 
 // CLASSIFY ARTIFACT
 
 void classifyArtifact() {
 
-  if (artifactCount == 0) {
-    cout << "\nNo registered artifacts available." << endl;
-    return;
-  }
-
-  if (classificationCount >= MAX_CLASSIFICATIONS) {
-    cout << "\nMaximum number of classifications reached!" << endl;
-    return;
-  }
-
-  cout << "\n===== AUTOMATIC ARTIFACT CLASSIFICATION =====" << endl;
-
-
-  int step = 0;
-  int id = 0;
-  int artifactIndex = -1;
-
-  ArtifactClassification newClassification;
-
-  while (step <= 4) {
-
-    if (step == 0) {
-
-      viewArtifacts();
-
-      id = readBackInteger("\nEnter Artifact ID to Classify: ");
-
-      if (id == 0) {
+    if (artifactCount == 0) {
+        printErrorCard(
+            "NO ARTIFACTS AVAILABLE",
+            "Register an artifact before attempting classification."
+        );
         return;
-      }
-
-      artifactIndex = findArtifact(id);
-
-      if (artifactIndex == -1) {
-        cout << "\nArtifact not found!" << endl;
-        continue;
-      }
-
-      if (findClassification(id) != -1) {
-        cout << "\nThis artifact already has a classification." << endl;
-        cout << "Use Update Classification to modify it." << endl;
-        continue;
-      }
-
-      newClassification = ArtifactClassification{};
-      newClassification.artifactID = id;
-
-      cout << "\nArtifact Name: " << artifacts[artifactIndex].artifactName
-           << endl;
-
-      step++;
     }
 
-    else if (step == 1) {
-
-      newClassification.material = readBackText("\nEnter Artifact Material:");
-
-      if (newClassification.material == "0") {
-        step--;
-        continue;
-      }
-
-      step++;
+    if (classificationCount >= MAX_CLASSIFICATIONS) {
+        printErrorCard(
+            "CLASSIFICATION LIMIT REACHED",
+            "The maximum number of classifications has been reached."
+        );
+        return;
     }
 
-    else if (step == 2) {
+    int step = 0;
+    int id = 0;
+    int artifactIndex = -1;
 
-      newClassification.characteristics =
-          readBackText("\nEnter Artifact Characteristics:");
+    ArtifactClassification newClassification;
 
-      if (newClassification.characteristics == "0") {
-        step--;
-        continue;
-      }
+    printDynamicSection("AUTOMATIC ARTIFACT CLASSIFICATION", {});
 
-      step++;
+    while (step <= 4) {
+
+        if (step == 0) {
+
+            viewArtifacts();
+
+            id = readBackInteger("Enter Artifact ID to Classify:");
+
+            if (id == 0) {
+                printInfoCard(
+                    "CLASSIFICATION CANCELLED",
+                    "Returning to the Classification menu."
+                );
+                return;
+            }
+
+            artifactIndex = findArtifact(id);
+
+            if (artifactIndex == -1) {
+                printErrorCard(
+                    "ARTIFACT NOT FOUND",
+                    "No artifact matched the entered Artifact ID."
+                );
+                continue;
+            }
+
+            if (findClassification(id) != -1) {
+                printErrorCard(
+                    "ALREADY CLASSIFIED",
+                    "This artifact already has a classification. Use Update Classification to modify it."
+                );
+                continue;
+            }
+
+            newClassification = ArtifactClassification{};
+            newClassification.artifactID = id;
+
+            printInfoCard(
+                "SELECTED ARTIFACT",
+                "Artifact Name: " + artifacts[artifactIndex].artifactName
+            );
+
+            step++;
+        }
+
+        else if (step == 1) {
+
+            newClassification.material =
+                readBackText("Enter Artifact Material:");
+
+            if (newClassification.material == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 2) {
+
+            newClassification.characteristics =
+                readBackText("Enter Artifact Characteristics:");
+
+            if (newClassification.characteristics == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 3) {
+
+            string suggested = suggestClassification(
+                artifacts[artifactIndex].artifactName,
+                newClassification.material,
+                newClassification.characteristics
+            );
+
+            newClassification.category = confirmClassification(suggested);
+
+            if (newClassification.category == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 4) {
+
+            newClassification.classificationNotes =
+                readBackText("Enter Additional Classification Notes:");
+
+            if (newClassification.classificationNotes == "0") {
+                step--;
+                continue;
+            }
+
+            classifications[classificationCount] = newClassification;
+            classificationCount++;
+
+            saveClassifications();
+
+            printSuccessCard(
+                "ARTIFACT CLASSIFIED",
+                "The artifact has been successfully classified."
+            );
+
+            displayClassification(classificationCount - 1);
+
+            return;
+        }
     }
-
-    else if (step == 3) {
-
-      string suggested = suggestClassification(
-          artifacts[artifactIndex].artifactName, newClassification.material,
-          newClassification.characteristics);
-
-      newClassification.category = confirmClassification(suggested);
-
-      if (newClassification.category == "0") {
-        step--;
-        continue;
-      }
-
-      step++;
-    }
-
-    else if (step == 4) {
-
-      newClassification.classificationNotes =
-          readBackText("\nEnter Additional Classification Notes:");
-
-      if (newClassification.classificationNotes == "0") {
-        step--;
-        continue;
-      }
-
-      classifications[classificationCount] = newClassification;
-      classificationCount++;
-
-      saveClassifications();
-
-      cout << "\nArtifact successfully classified!" << endl;
-      cout << "Artifact ID: " << id << endl;
-      cout << "Artifact Name: " << artifacts[artifactIndex].artifactName
-           << endl;
-      cout << "Final Category: " << newClassification.category << endl;
-
-      return;
-    }
-  }
 }
+
 
 // VIEW ALL CLASSIFICATIONS
 
 void viewClassifications() {
 
-  if (classificationCount == 0) {
-    cout << "\nNo artifact classifications recorded yet." << endl;
-    return;
-  }
+    if (classificationCount == 0) {
+        printInfoCard(
+            "CLASSIFICATION RECORDS",
+            "No artifact classifications have been recorded yet."
+        );
+        return;
+    }
 
-  cout << "\n===== ARTIFACT CLASSIFICATION RECORDS =====" << endl;
+    printInfoCard(
+        "ARTIFACT CLASSIFICATION RECORDS",
+        "Total classifications: " + to_string(classificationCount)
+    );
 
-  for (int i = 0; i < classificationCount; i++) {
-
-    displayClassification(i);
-  }
+    for (int i = 0; i < classificationCount; i++) {
+        displayClassification(i);
+    }
 }
 
 // DISPLAY CLASSIFICATION INFORMATION
 
 void displayClassification(int index) {
-  int artifactIndex = findArtifact(classifications[index].artifactID);
 
-  printHorizontalBorder({
-      "Artifact ID: " + to_string(classifications[index].artifactID),
-      "Category: " + classifications[index].category,
-      "Material: " + classifications[index].material,
-      "Characteristics: " + classifications[index].characteristics,
-      "Classification Notes: " + classifications[index].classificationNotes
-  });
+    if (index < 0 || index >= classificationCount) {
+        printErrorCard(
+            "INVALID CLASSIFICATION RECORD",
+            "The requested classification record is invalid."
+        );
+        return;
+    }
 
-  cout << "Artifact ID: " << classifications[index].artifactID << endl;
+    int artifactIndex = findArtifact(classifications[index].artifactID);
 
-  if (artifactIndex != -1) {
-    cout << "Artifact Name: " << artifacts[artifactIndex].artifactName << endl;
-  }
+    string artifactName = "Unknown or unavailable";
 
-  cout << "Category: " << classifications[index].category << endl;
-  cout << "Material: " << classifications[index].material << endl;
-  cout << "Characteristics: " << classifications[index].characteristics << endl;
-  cout << "Classification Notes: "
-       << classifications[index].classificationNotes << endl;
+    if (artifactIndex != -1) {
+        artifactName = artifacts[artifactIndex].artifactName;
+    }
 
-  printHorizontalBorder({
-      "Classification Notes: " + classifications[index].classificationNotes
-  });
+    printRecordCard(
+        "ARTIFACT CLASSIFICATION DETAILS",
+        {
+            "Artifact ID: " + to_string(classifications[index].artifactID),
+            "Artifact Name: " + artifactName,
+            "Category: " + classifications[index].category,
+            "Material: " + classifications[index].material,
+            "Characteristics: " + classifications[index].characteristics,
+            "Classification Notes: " + classifications[index].classificationNotes
+        }
+    );
 }
+
 
 // FIND CLASSIFICATION USING ARTIFACT ID
 
@@ -3540,179 +3590,225 @@ int findClassification(int id) {
 
 void searchClassification() {
 
-  
+    int id = readBackInteger("Enter Artifact ID to Search:");
 
-  int id = readBackInteger("\nEnter Artifact ID to Search: ");
+    if (id == 0) {
+        printInfoCard(
+            "SEARCH CANCELLED",
+            "Returning to the Classification menu."
+        );
+        return;
+    }
 
-  if (id == 0) {
-    return;
-  }
+    int index = findClassification(id);
 
-  int index = findClassification(id);
+    if (index == -1) {
+        printErrorCard(
+            "CLASSIFICATION NOT FOUND",
+            "No classification record matched the entered Artifact ID."
+        );
+        return;
+    }
 
-  if (index == -1) {
-    cout << "\nClassification record not found!" << endl;
-    return;
-  }
+    printSuccessCard(
+        "CLASSIFICATION FOUND",
+        "The requested classification record has been successfully located."
+    );
 
-  cout << "\n===== CLASSIFICATION RECORD FOUND =====" << endl;
-
-  displayClassification(index);
+    displayClassification(index);
 }
+
 
 // UPDATE CLASSIFICATION
 
 void updateClassification() {
 
- 
+    int step = 0;
+    int id = 0;
+    int index = -1;
+    int artifactIndex = -1;
 
-  int step = 0;
-  int id = 0;
-  int index = -1;
-  int artifactIndex = -1;
+    ArtifactClassification updatedClassification;
 
-  ArtifactClassification updatedClassification;
+    printDynamicSection("UPDATE ARTIFACT CLASSIFICATION", {});
 
-  while (step <= 4) {
+    while (step <= 4) {
 
-    if (step == 0) {
+        if (step == 0) {
 
-      id = readBackInteger("\nEnter Artifact ID to Update: ");
+            id = readBackInteger("Enter Artifact ID to Update:");
 
-      if (id == 0) {
-        return;
-      }
+            if (id == 0) {
+                printInfoCard(
+                    "UPDATE CANCELLED",
+                    "Returning to the Classification menu."
+                );
+                return;
+            }
 
-      index = findClassification(id);
+            index = findClassification(id);
 
-      if (index == -1) {
-        cout << "\nClassification record not found!" << endl;
-        continue;
-      }
+            if (index == -1) {
+                printErrorCard(
+                    "CLASSIFICATION NOT FOUND",
+                    "No classification record matched the entered Artifact ID."
+                );
+                continue;
+            }
 
-      artifactIndex = findArtifact(id);
+            artifactIndex = findArtifact(id);
 
-      if (artifactIndex == -1) {
-        cout << "\nAssociated artifact record not found!" << endl;
-        return;
-      }
+            if (artifactIndex == -1) {
+                printErrorCard(
+                    "ARTIFACT NOT FOUND",
+                    "The associated artifact record could not be found."
+                );
+                return;
+            }
 
-      updatedClassification = classifications[index];
+            updatedClassification = classifications[index];
 
-      cout << "\n===== UPDATE CLASSIFICATION =====" << endl;
-      cout << "Artifact Name: " << artifacts[artifactIndex].artifactName
-           << endl;
+            printInfoCard(
+                "CURRENT CLASSIFICATION",
+                {
+                    "Artifact Name: " + artifacts[artifactIndex].artifactName,
+                    "Current Category: " + updatedClassification.category
+                }
+            );
 
-      step++;
+            step++;
+        }
+
+        else if (step == 1) {
+
+            updatedClassification.material =
+                readBackText("Enter New Material:");
+
+            if (updatedClassification.material == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 2) {
+
+            updatedClassification.characteristics =
+                readBackText("Enter New Characteristics:");
+
+            if (updatedClassification.characteristics == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 3) {
+
+            string suggested = suggestClassification(
+                artifacts[artifactIndex].artifactName,
+                updatedClassification.material,
+                updatedClassification.characteristics
+            );
+
+            string newCategory = confirmClassification(suggested);
+
+            if (newCategory == "0") {
+                step--;
+                continue;
+            }
+
+            updatedClassification.category = newCategory;
+
+            step++;
+        }
+
+        else if (step == 4) {
+
+            updatedClassification.classificationNotes =
+                readBackText("Enter New Classification Notes:");
+
+            if (updatedClassification.classificationNotes == "0") {
+                step--;
+                continue;
+            }
+
+            classifications[index] = updatedClassification;
+
+            saveClassifications();
+
+            printSuccessCard(
+                "CLASSIFICATION UPDATED",
+                "The classification information has been successfully updated."
+            );
+
+            displayClassification(index);
+
+            return;
+        }
     }
-
-    else if (step == 1) {
-
-      updatedClassification.material = readBackText("\nEnter New Material:");
-
-      if (updatedClassification.material == "0") {
-        step--;
-        continue;
-      }
-
-      step++;
-    }
-
-    else if (step == 2) {
-
-      updatedClassification.characteristics =
-          readBackText("\nEnter New Characteristics:");
-
-      if (updatedClassification.characteristics == "0") {
-        step--;
-        continue;
-      }
-
-      step++;
-    }
-
-    else if (step == 3) {
-
-      string suggested = suggestClassification(
-          artifacts[artifactIndex].artifactName, updatedClassification.material,
-          updatedClassification.characteristics);
-
-      string newCategory = confirmClassification(suggested);
-
-      if (newCategory == "0") {
-        step--;
-        continue;
-      }
-
-      updatedClassification.category = newCategory;
-
-      step++;
-    }
-
-    else if (step == 4) {
-
-      updatedClassification.classificationNotes =
-          readBackText("\nEnter New Classification Notes:");
-
-      if (updatedClassification.classificationNotes == "0") {
-        step--;
-        continue;
-      }
-
-      classifications[index] = updatedClassification;
-
-      cout << "\nClassification successfully updated!" << endl;
-      saveClassifications();
-
-      return;
-    }
-  }
 }
 
 // DELETE CLASSIFICATION
 
 void deleteClassification() {
 
- 
+    while (true) {
 
-  while (true) {
+        int id = readBackInteger("Enter Artifact ID to Delete Classification:");
 
-    int id = readBackInteger("\nEnter Artifact ID to Delete Classification: ");
+        if (id == 0) {
+            printInfoCard(
+                "DELETION CANCELLED",
+                "Returning to the Classification menu."
+            );
+            return;
+        }
 
-    if (id == 0) {
-      return;
+        int index = findClassification(id);
+
+        if (index == -1) {
+            printErrorCard(
+                "CLASSIFICATION NOT FOUND",
+                "No classification record matched the entered Artifact ID."
+            );
+            continue;
+        }
+
+        displayClassification(index);
+
+        char confirmation = readBackConfirmation(
+            "Are you sure you want to delete this classification? (Y/N):"
+        );
+
+        if (confirmation == 'B') {
+            continue;
+        }
+
+        if (confirmation == 'N') {
+            printInfoCard(
+                "DELETION CANCELLED",
+                "The classification record was not deleted."
+            );
+            return;
+        }
+
+        for (int i = index; i < classificationCount - 1; i++) {
+            classifications[i] = classifications[i + 1];
+        }
+
+        classificationCount--;
+        saveClassifications();
+
+        printSuccessCard(
+            "CLASSIFICATION DELETED",
+            "The classification record has been successfully deleted."
+        );
+
+        return;
     }
-
-    int index = findClassification(id);
-
-    if (index == -1) {
-      cout << "\nClassification record not found!" << endl;
-      continue;
-    }
-
-    char confirmation = readBackConfirmation(
-        "\nAre you sure you want to delete this classification? (Y/N): ");
-
-    if (confirmation == 'B') {
-      continue;
-    }
-
-    if (confirmation == 'N') {
-      cout << "\nDeletion cancelled." << endl;
-      return;
-    }
-
-    for (int i = index; i < classificationCount - 1; i++) {
-      classifications[i] = classifications[i + 1];
-    }
-
-    classificationCount--;
-    saveClassifications();
-
-    cout << "\nClassification successfully deleted!" << endl;
-
-    return;
-  }
 }
 
 // ========================================
