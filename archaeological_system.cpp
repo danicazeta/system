@@ -294,6 +294,36 @@ void printDynamicSection(string title, vector<string> content) {
 }
 
 
+// ==========================================
+// STANDARDIZED INFORMATION DISPLAY HELPERS
+// ==========================================
+
+void printRecordCard(string title, vector<string> details) {
+    printDynamicSection(title, details);
+}
+
+void printSuccessCard(string title, string message) {
+    printDynamicSection(
+        title,
+        {UI::MOSS_GREEN + message + UI::RESET}
+    );
+}
+
+void printErrorCard(string title, string message) {
+    printDynamicSection(
+        title,
+        {UI::TERRACOTTA + message + UI::RESET}
+    );
+}
+
+void printInfoCard(string title, string message) {
+    printDynamicSection(
+        title,
+        {UI::SANDSTONE + message + UI::RESET}
+    );
+}
+
+
 // UNIFORM HORIZONTAL BORDER
 void printHorizontalBorder(const vector<string>& content) {
     size_t width = 40;
@@ -2158,30 +2188,41 @@ int findSite(string id) {
 
 // SEARCH EXCAVATION SITE
 
+
 void searchSite() {
 
-  string id;
+    string id;
 
-  cout << "\nEnter Site ID to Search: ";
-  getline(cin >> ws, id);
+    cout << "\nEnter Site ID to Search: ";
+    getline(cin >> ws, id);
 
-  int index = findSite(id);
+    int index = findSite(id);
 
-  if (index == -1) {
-    cout << "\nExcavation site not found!" << endl;
-    return;
-  }
+    if (index == -1) {
+        printErrorCard(
+            "EXCAVATION SITE NOT FOUND",
+            "No excavation site matched the entered Site ID."
+        );
+        return;
+    }
 
-  cout << "\n===== SITE RECORD FOUND =====" << endl;
-
-  cout << "Site ID: " << sites[index].siteID << endl;
-  cout << "Site Name: " << sites[index].siteName << endl;
-  cout << "Location: " << sites[index].location << endl;
-  cout << "Latitude: " << sites[index].latitude << endl;
-  cout << "Longitude: " << sites[index].longitude << endl;
-  cout << "Description: " << sites[index].description << endl;
-  cout << "Status: " << sites[index].status << endl;
+    printRecordCard(
+        "EXCAVATION SITE FOUND",
+        {
+            UI::MOSS_GREEN +
+                "The excavation site has been successfully found." +
+                UI::RESET,
+            "Site ID: " + sites[index].siteID,
+            "Site Name: " + sites[index].siteName,
+            "Location: " + sites[index].location,
+            "Latitude: " + to_string(sites[index].latitude),
+            "Longitude: " + to_string(sites[index].longitude),
+            "Description: " + sites[index].description,
+            "Status: " + sites[index].status
+        }
+    );
 }
+
 
 // UPDATE SITE INFORMATION
 
