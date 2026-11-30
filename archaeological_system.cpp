@@ -4697,159 +4697,207 @@ void loadAgeEstimates() {
 
 void ExcavationTeamManagement() {
 
-  int choice;
+    int choice;
 
-  do {
+    do {
 
-    printDynamicSection("EXCAVATION TEAM MANAGEMENT",
-                        {"[1] Register Team Member", "[2] View Team Members",
-                         "[3] Search Team Member", "[4] Update Team Member",
-                         "[5] Delete Team Member", "[6] Return to User Menu"});
+        printDynamicSection(
+            "EXCAVATION TEAM MANAGEMENT",
+            {
+                "[1] Register Team Member",
+                "[2] View Team Members",
+                "[3] Search Team Member",
+                "[4] Update Team Member",
+                "[5] Delete Team Member",
+                "[6] Return to User Menu"
+            }
+        );
 
-    choice = readValidatedInteger("\nEnter your choice: ");
+        choice = readValidatedInteger("\nEnter your choice: ");
 
-    switch (choice) {
+        switch (choice) {
 
-    case 1:
-      registerTeamMember();
-      break;
+            case 1:
+                registerTeamMember();
+                break;
 
-    case 2:
-      viewTeamMembers();
-      break;
+            case 2:
+                viewTeamMembers();
+                break;
 
-    case 3:
-      searchTeamMember();
-      break;
+            case 3:
+                searchTeamMember();
+                break;
 
-    case 4:
-      updateTeamMember();
-      break;
+            case 4:
+                updateTeamMember();
+                break;
 
-    case 5:
-      deleteTeamMember();
-      break;
+            case 5:
+                deleteTeamMember();
+                break;
 
-    case 6:
-      cout << "Returning to User Menu...\n";
-      break;
+            case 6:
+                printInfoCard(
+                    "RETURNING TO USER MENU",
+                    "You are being returned to the User Menu."
+                );
+                break;
 
-    default:
-      cout << "Invalid Choice. Please Try Again.\n";
-    }
+            default:
+                printErrorCard(
+                    "INVALID MENU SELECTION",
+                    "Please select a valid option from 1 to 6."
+                );
+        }
 
-  } while (choice != 6);
+    } while (choice != 6);
 }
+
 
 void registerTeamMember() {
 
-  ExcavationTeam member{};
+    ExcavationTeam member{};
 
-  cout << "\n===== REGISTER TEAM MEMBER =====" << endl;
-  
+    printDynamicSection(
+        "REGISTER TEAM MEMBER",
+        {
+            "Enter the required information below.",
+            "Complete all fields to register a team member."
+        }
+    );
 
-  int step = 0;
+    int step = 0;
 
-  while (step <= 3) {
+    while (step <= 3) {
 
-    if (step == 0) {
+        if (step == 0) {
 
-      member.memberName = readValidatedName("Enter Member Name:");
+            member.memberName =
+                readValidatedName("Enter Member Name:");
 
-      if (member.memberName == "0") {
-        return;
-      }
+            if (member.memberName == "0") {
+                return;
+            }
 
-      step++;
+            step++;
+        }
+
+        else if (step == 1) {
+
+            member.contactInformation =
+                readBackDigits("Enter Contact Information:");
+
+            if (member.contactInformation == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 2) {
+
+            member.assignedRole =
+                readBackWords("Enter Assigned Role:");
+
+            if (member.assignedRole == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 3) {
+
+            printInfoCard(
+                "AVAILABLE EXCAVATION SITES",
+                "Select the excavation site where this member will be assigned."
+            );
+
+            viewSites();
+
+            member.siteID =
+                readBackText("Enter Excavation Site ID:");
+
+            if (member.siteID == "0") {
+                step--;
+                continue;
+            }
+
+            if (findSite(member.siteID) == -1) {
+
+                printErrorCard(
+                    "INVALID EXCAVATION SITE",
+                    "The entered Site ID does not exist. Please try again."
+                );
+
+                continue;
+            }
+
+            member.teamMemberID = string("TM") +
+                (nextTeamID < 10 ? "00" :
+                 nextTeamID < 100 ? "0" : "") +
+                to_string(nextTeamID);
+
+            nextTeamID++;
+
+            excavationTeam.push_back(member);
+
+            printSuccessCard(
+                "TEAM MEMBER REGISTERED",
+                "The team member has been successfully registered."
+            );
+
+            printRecordCard(
+                "REGISTERED TEAM MEMBER DETAILS",
+                {
+                    "Team Member ID: " + member.teamMemberID,
+                    "Member Name: " + member.memberName,
+                    "Contact Information: " + member.contactInformation,
+                    "Assigned Role: " + member.assignedRole,
+                    "Excavation Site ID: " + member.siteID
+                }
+            );
+
+            return;
+        }
     }
-
-    else if (step == 1) {
-
-      member.contactInformation = readBackDigits("Enter Contact Information:");
-
-      if (member.contactInformation == "0") {
-        step--;
-        continue;
-      }
-
-      step++;
-    }
-
-    else if (step == 2) {
-
-      member.assignedRole = readBackWords("Enter Assigned Role:");
-
-      if (member.assignedRole == "0") {
-        step--;
-        continue;
-      }
-
-      step++;
-    }
-
-    else if (step == 3) {
-
-      cout << "\n===== AVAILABLE EXCAVATION SITES =====" << endl;
-      viewSites();
-
-      member.siteID = readBackText("\nEnter Excavation Site ID:");
-
-      if (member.siteID == "0") {
-        step--;
-        continue;
-      }
-
-      if (findSite(member.siteID) == -1) {
-        cout << "\nInvalid Site ID! Please enter an existing site ID.\n";
-        continue;
-      }
-
-      member.teamMemberID = string("TM") +
-                            (nextTeamID < 10    ? "00"
-                             : nextTeamID < 100 ? "0"
-                                                : "") +
-                            to_string(nextTeamID);
-
-      nextTeamID++;
-
-      excavationTeam.push_back(member);
-
-      cout << "\nTeam Member Successfully Registered!\n";
-      cout << "Team Member ID: " << member.teamMemberID << endl;
-
-      return;
-    }
-  }
 }
 
+
 void viewTeamMembers() {
-  cout << "\n===== EXCAVATION TEAM RECORDS =====\n";
 
-  if (excavationTeam.empty()) {
-    cout << "No team members recorded.\n";
-    return;
-  }
+    if (excavationTeam.empty()) {
 
-  for (int i = 0; i < excavationTeam.size(); i++) {
-    vector<string> borderContent = {
-        "Team Member ID: " + excavationTeam[i].teamMemberID,
-        "Member Name: " + excavationTeam[i].memberName,
-        "Contact Information: " + excavationTeam[i].contactInformation,
-        "Assigned Role: " + excavationTeam[i].assignedRole,
-        "Excavation Site ID: " + excavationTeam[i].siteID
-    };
+        printInfoCard(
+            "EXCAVATION TEAM RECORDS",
+            "No team members have been recorded yet."
+        );
 
-    printHorizontalBorder(borderContent);
+        return;
+    }
 
-    cout << "\nTeam Member ID: " << excavationTeam[i].teamMemberID;
-    cout << "\nMember Name: " << excavationTeam[i].memberName;
-    cout << "\nContact Information: " << excavationTeam[i].contactInformation;
-    cout << "\nAssigned Role: " << excavationTeam[i].assignedRole;
-    cout << "\nExcavation Site ID: " << excavationTeam[i].siteID;
+    printInfoCard(
+        "EXCAVATION TEAM RECORDS",
+        "Total registered team members: " +
+        to_string(excavationTeam.size())
+    );
 
-    cout << endl;
-    printHorizontalBorder(borderContent);
-  }
+    for (int i = 0; i < excavationTeam.size(); i++) {
+
+        printRecordCard(
+            "TEAM MEMBER DETAILS",
+            {
+                "Team Member ID: " + excavationTeam[i].teamMemberID,
+                "Member Name: " + excavationTeam[i].memberName,
+                "Contact Information: " + excavationTeam[i].contactInformation,
+                "Assigned Role: " + excavationTeam[i].assignedRole,
+                "Excavation Site ID: " + excavationTeam[i].siteID
+            }
+        );
+    }
 }
 
 int findExcavationTeamMember(string id) {
@@ -4865,176 +4913,247 @@ int findExcavationTeamMember(string id) {
 }
 
 void searchTeamMember() {
-  string id = readBackText("\nEnter Team Member ID to Search:");
 
-  if (id == "0") {
-    return;
-  }
-
-  int index = findExcavationTeamMember(id);
-
-  if (index == -1) {
-    cout << "\nTeam Member Not Found.\n";
-    return;
-  }
-
-  cout << "\n===== TEAM MEMBER RECORD FOUND =====" << endl;
-
-  vector<string> borderContent = {
-      "Team Member ID: " + excavationTeam[index].teamMemberID,
-      "Member Name: " + excavationTeam[index].memberName,
-      "Contact Information: " + excavationTeam[index].contactInformation,
-      "Assigned Role: " + excavationTeam[index].assignedRole,
-      "Excavation Site ID: " + excavationTeam[index].siteID
-  };
-
-  printHorizontalBorder(borderContent);
-
-  cout << "\nTeam Member ID: " << excavationTeam[index].teamMemberID;
-  cout << "\nMember Name: " << excavationTeam[index].memberName;
-  cout << "\nContact Information: " << excavationTeam[index].contactInformation;
-  cout << "\nAssigned Role: " << excavationTeam[index].assignedRole;
-  cout << "\nExcavation Site ID: " << excavationTeam[index].siteID;
-
-  cout << endl;
-  printHorizontalBorder(borderContent);
-}
-
-// UPDATE TEAM MEMBERS
-void updateTeamMember() {
-
-  cout << "\n===== UPDATE TEAM MEMBER =====" << endl;
-  
-
-  int step = 0;
-  int index = -1;
-
-  string id;
-  ExcavationTeam updatedMember{};
-
-  while (step <= 4) {
-
-    if (step == 0) {
-
-      id = readBackText("\nEnter Team Member ID to Update:");
-
-      if (id == "0") {
-        return;
-      }
-
-      index = findExcavationTeamMember(id);
-
-      if (index == -1) {
-        cout << "\nTeam Member Not Found.\n";
-        continue;
-      }
-
-      updatedMember = excavationTeam[index];
-
-      step++;
-    }
-
-    else if (step == 1) {
-
-      updatedMember.memberName = readValidatedName("Enter New Member Name:");
-
-      if (updatedMember.memberName == "0") {
-        step--;
-        continue;
-      }
-
-      step++;
-    }
-
-    else if (step == 2) {
-
-      updatedMember.contactInformation =
-          readBackDigits("Enter New Contact Information:");
-
-      if (updatedMember.contactInformation == "0") {
-        step--;
-        continue;
-      }
-
-      step++;
-    }
-
-    else if (step == 3) {
-
-      updatedMember.assignedRole = readBackWords("Enter New Assigned Role:");
-
-      if (updatedMember.assignedRole == "0") {
-        step--;
-        continue;
-      }
-
-      step++;
-    }
-
-    else if (step == 4) {
-
-      cout << "\n===== AVAILABLE EXCAVATION SITES =====" << endl;
-      viewSites();
-
-      updatedMember.siteID = readBackText("\nEnter New Excavation Site ID:");
-
-      if (updatedMember.siteID == "0") {
-        step--;
-        continue;
-      }
-
-      if (findSite(updatedMember.siteID) == -1) {
-        cout << "\nInvalid Site ID! Please enter an existing site ID.\n";
-        continue;
-      }
-
-      excavationTeam[index] = updatedMember;
-
-      cout << "\nTeam Member Record Successfully Updated!\n";
-
-      return;
-    }
-  }
-}
-
-// DELETE TEAM MEMBERS
-void deleteTeamMember() {
-
- 
-
-  while (true) {
-
-    string id = readBackText("\nEnter Team Member ID to Delete:");
+    string id = readBackText("Enter Team Member ID to Search:");
 
     if (id == "0") {
-      return;
+        return;
     }
 
     int index = findExcavationTeamMember(id);
 
     if (index == -1) {
-      cout << "\nTeam Member Not Found.\n";
-      continue;
+
+        printErrorCard(
+            "TEAM MEMBER NOT FOUND",
+            "No team member matched the entered Team Member ID."
+        );
+
+        return;
     }
 
-    char confirmation = readBackConfirmation(
-        "\nAre you sure you want to delete this team member? (Y/N): ");
+    printSuccessCard(
+        "TEAM MEMBER FOUND",
+        "The requested team member record has been successfully located."
+    );
 
-    if (confirmation == 'B') {
-      continue;
+    printRecordCard(
+        "TEAM MEMBER DETAILS",
+        {
+            "Team Member ID: " + excavationTeam[index].teamMemberID,
+            "Member Name: " + excavationTeam[index].memberName,
+            "Contact Information: " + excavationTeam[index].contactInformation,
+            "Assigned Role: " + excavationTeam[index].assignedRole,
+            "Excavation Site ID: " + excavationTeam[index].siteID
+        }
+    );
+}
+
+// UPDATE TEAM MEMBERS
+void updateTeamMember() {
+
+    printDynamicSection(
+        "UPDATE TEAM MEMBER",
+        {
+            "Enter the Team Member ID you want to update.",
+            "You may go back to the previous input."
+        }
+    );
+
+    int step = 0;
+    int index = -1;
+
+    string id;
+    ExcavationTeam updatedMember{};
+
+    while (step <= 4) {
+
+        if (step == 0) {
+
+            id = readBackText("Enter Team Member ID to Update:");
+
+            if (id == "0") {
+                return;
+            }
+
+            index = findExcavationTeamMember(id);
+
+            if (index == -1) {
+
+                printErrorCard(
+                    "TEAM MEMBER NOT FOUND",
+                    "No team member matched the entered Team Member ID."
+                );
+
+                continue;
+            }
+
+            updatedMember = excavationTeam[index];
+
+            printRecordCard(
+                "CURRENT TEAM MEMBER DETAILS",
+                {
+                    "Team Member ID: " + updatedMember.teamMemberID,
+                    "Member Name: " + updatedMember.memberName,
+                    "Contact Information: " + updatedMember.contactInformation,
+                    "Assigned Role: " + updatedMember.assignedRole,
+                    "Excavation Site ID: " + updatedMember.siteID
+                }
+            );
+
+            step++;
+        }
+
+        else if (step == 1) {
+
+            updatedMember.memberName =
+                readValidatedName("Enter New Member Name:");
+
+            if (updatedMember.memberName == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 2) {
+
+            updatedMember.contactInformation =
+                readBackDigits("Enter New Contact Information:");
+
+            if (updatedMember.contactInformation == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 3) {
+
+            updatedMember.assignedRole =
+                readBackWords("Enter New Assigned Role:");
+
+            if (updatedMember.assignedRole == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 4) {
+
+            printInfoCard(
+                "AVAILABLE EXCAVATION SITES",
+                "Select the updated excavation site assignment."
+            );
+
+            viewSites();
+
+            updatedMember.siteID =
+                readBackText("Enter New Excavation Site ID:");
+
+            if (updatedMember.siteID == "0") {
+                step--;
+                continue;
+            }
+
+            if (findSite(updatedMember.siteID) == -1) {
+
+                printErrorCard(
+                    "INVALID EXCAVATION SITE",
+                    "The entered Site ID does not exist. Please try again."
+                );
+
+                continue;
+            }
+
+            excavationTeam[index] = updatedMember;
+
+            printSuccessCard(
+                "TEAM MEMBER UPDATED",
+                "The team member record has been successfully updated."
+            );
+
+            printRecordCard(
+                "UPDATED TEAM MEMBER DETAILS",
+                {
+                    "Team Member ID: " + updatedMember.teamMemberID,
+                    "Member Name: " + updatedMember.memberName,
+                    "Contact Information: " + updatedMember.contactInformation,
+                    "Assigned Role: " + updatedMember.assignedRole,
+                    "Excavation Site ID: " + updatedMember.siteID
+                }
+            );
+
+            return;
+        }
     }
+}
 
-    if (confirmation == 'N') {
-      cout << "\nDeletion cancelled.\n";
-      return;
+// DELETE TEAM MEMBERS
+void deleteTeamMember() {
+
+    while (true) {
+
+        string id = readBackText("Enter Team Member ID to Delete:");
+
+        if (id == "0") {
+            return;
+        }
+
+        int index = findExcavationTeamMember(id);
+
+        if (index == -1) {
+
+            printErrorCard(
+                "TEAM MEMBER NOT FOUND",
+                "No team member matched the entered Team Member ID."
+            );
+
+            continue;
+        }
+
+        printRecordCard(
+            "TEAM MEMBER SELECTED FOR DELETION",
+            {
+                "Team Member ID: " + excavationTeam[index].teamMemberID,
+                "Member Name: " + excavationTeam[index].memberName,
+                "Contact Information: " + excavationTeam[index].contactInformation,
+                "Assigned Role: " + excavationTeam[index].assignedRole,
+                "Excavation Site ID: " + excavationTeam[index].siteID
+            }
+        );
+
+        char confirmation = readBackConfirmation(
+            "Are you sure you want to delete this team member? (Y/N): "
+        );
+
+        if (confirmation == 'B') {
+            continue;
+        }
+
+        if (confirmation == 'N') {
+
+            printInfoCard(
+                "DELETION CANCELLED",
+                "The team member record was not deleted."
+            );
+
+            return;
+        }
+
+        excavationTeam.erase(excavationTeam.begin() + index);
+
+        printSuccessCard(
+            "TEAM MEMBER DELETED",
+            "The team member record has been successfully deleted."
+        );
+
+        return;
     }
-
-    excavationTeam.erase(excavationTeam.begin() + index);
-
-    cout << "\nTeam Member Record Successfully Deleted!\n";
-
-    return;
-  }
 }
 
 // PRESERVATION MANAGEMENT MENU
