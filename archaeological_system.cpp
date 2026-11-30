@@ -303,7 +303,7 @@ void printHorizontalBorder(const vector<string>& content) {
     }
 
     cout << UI::SANDSTONE
-         << string(width, '─')
+         << repeatUtf8("─", width)
          << UI::RESET << endl;
 }
 
