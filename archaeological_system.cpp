@@ -68,6 +68,42 @@ string repeatUtf8(const string& character, int count) {
     return result;
 }
 
+vector<string> getBigLetter(char letter) {
+    switch (letter) {
+        case 'A': return {"###", "# #", "###", "# #", "# #"};
+        case 'R': return {"## ", "# #", "## ", "# #", "# #"};
+        case 'C': return {"###", "#  ", "#  ", "#  ", "###"};
+        case 'H': return {"# #", "# #", "###", "# #", "# #"};
+        case 'E': return {"###", "#  ", "## ", "#  ", "###"};
+        case 'O': return {"###", "# #", "# #", "# #", "###"};
+        case 'L': return {"#  ", "#  ", "#  ", "#  ", "###"};
+        case 'G': return {"###", "#  ", "# #", "# #", "###"};
+        case 'I': return {"###", " # ", " # ", " # ", "###"};
+        case 'S': return {"###", "#  ", "###", "  #", "###"};
+        case 'Y': return {"# #", "# #", " # ", " # ", " # "};
+        case 'T': return {"###", " # ", " # ", " # ", " # "};
+        case 'M': return {"# #", "###", "###", "# #", "# #"};
+        default: return {"   ", "   ", "   ", "   ", "   "};
+    }
+}
+
+string makeBigTextLine(string word, int row) {
+    string result;
+
+    for (int i = 0; i < word.length(); i++) {
+        result += getBigLetter(word[i])[row];
+
+        if (i < word.length() - 1) {
+            result += " ";
+        }
+    }
+
+    int padding = (64 - result.length()) / 2;
+
+    return string(padding, ' ') + result;
+}
+
+
 
 string getSystemBanner() {
     const string RESET = "\033[0m";
@@ -75,47 +111,51 @@ string getSystemBanner() {
     const string YELLOW = "\033[1;38;2;255;210;55m";
 
     const int WIDTH = 64;
-    const int TITLE_WIDTH = 21;
-
-    const int LEFT_SPACE = (WIDTH - TITLE_WIDTH) / 2;
-    const int RIGHT_SPACE = WIDTH - TITLE_WIDTH - LEFT_SPACE;
 
     ostringstream banner;
 
     banner << "\n";
 
-    // Top decorative border
+    // Top border
     banner << CYAN << "  ╔"
            << repeatUtf8("═", WIDTH)
            << "╗" << RESET << "\n";
 
-    // Empty space above title
+    // Space above title
     banner << CYAN << "  ║"
            << string(WIDTH, ' ')
            << "║" << RESET << "\n";
 
-    // Main centered title
-    banner << CYAN << "  ║"
-           << string(LEFT_SPACE, ' ')
-           << "𝗔𝗥𝗖𝗛𝗔𝗘𝗢𝗟𝗢𝗚𝗜𝗖𝗔𝗟"
-           << " "
-           << YELLOW << "𝗦𝗬𝗦𝗧𝗘𝗠"
-           << CYAN
-           << string(RIGHT_SPACE, ' ')
-           << "║" << RESET << "\n";
+    // Large ARCHAEOLOGICAL text
+    for (int i = 0; i < 5; i++) {
+        banner << CYAN << "  ║"
+               << makeBigTextLine("ARCHAEOLOGICAL", i)
+               << string(WIDTH - makeBigTextLine("ARCHAEOLOGICAL", i).length(), ' ')
+               << "║" << RESET << "\n";
+    }
 
-    // Empty space below title
+    // Large SYSTEM text
+    for (int i = 0; i < 5; i++) {
+        banner << CYAN << "  ║"
+               << YELLOW << makeBigTextLine("SYSTEM", i)
+               << CYAN
+               << string(WIDTH - makeBigTextLine("SYSTEM", i).length(), ' ')
+               << "║" << RESET << "\n";
+    }
+
+    // Space below title
     banner << CYAN << "  ║"
            << string(WIDTH, ' ')
            << "║" << RESET << "\n";
 
-    // Bottom decorative border
+    // Bottom border
     banner << CYAN << "  ╚"
            << repeatUtf8("═", WIDTH)
            << "╝" << RESET << "\n\n";
 
     return banner.str();
 }
+
 
 
 void printDynamicSection(string title, vector<string> content) {
