@@ -68,6 +68,7 @@ string repeatUtf8(const string& character, int count) {
     return result;
 }
 
+
 string getSystemBanner() {
     const string RESET = "\033[0m";
     const string CYAN = "\033[1;38;2;45;220;235m";
@@ -85,12 +86,12 @@ string getSystemBanner() {
 
     // Top decorative border
     banner << CYAN << "  ╔"
-           repeatUtf8("═", WIDTH)
+           << repeatUtf8("═", WIDTH)
            << "╗" << RESET << "\n";
 
     // Empty space above title
     banner << CYAN << "  ║"
-          repeatUtf8("═", WIDTH)
+           << string(WIDTH, ' ')
            << "║" << RESET << "\n";
 
     // Main centered title
@@ -105,12 +106,12 @@ string getSystemBanner() {
 
     // Empty space below title
     banner << CYAN << "  ║"
-          repeatUtf8("═", WIDTH)
+           << string(WIDTH, ' ')
            << "║" << RESET << "\n";
 
     // Bottom decorative border
     banner << CYAN << "  ╚"
-           repeatUtf8("═", WIDTH)
+           << repeatUtf8("═", WIDTH)
            << "╝" << RESET << "\n\n";
 
     return banner.str();
