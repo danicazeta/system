@@ -134,11 +134,10 @@ string getSystemBanner() {
            << string(WIDTH, ' ')
            << "║" << RESET << "\n";
 
-    // Large ARCHAEOLOGICAL text
+        // Large ARCHAEOLOGICAL text
     for (int i = 0; i < 5; i++) {
         banner << CYAN << "  ║"
                << makeBigTextLine("ARCHAEOLOGICAL", i)
-               << string(WIDTH - makeBigTextLine("ARCHAEOLOGICAL", i).length(), ' ')
                << "║" << RESET << "\n";
     }
 
@@ -146,9 +145,7 @@ string getSystemBanner() {
     for (int i = 0; i < 5; i++) {
         banner << CYAN << "  ║"
                << YELLOW << makeBigTextLine("SYSTEM", i)
-               << CYAN
-               << string(WIDTH - makeBigTextLine("SYSTEM", i).length(), ' ')
-               << "║" << RESET << "\n";
+               << CYAN << "║" << RESET << "\n";
     }
 
     // Space below title
