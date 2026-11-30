@@ -1251,8 +1251,6 @@ void login() {
   do {
     cout << "\n";
 
-    printSystemBanner();
-
     printDynamicSection(
         "MAIN MENU",
         {
