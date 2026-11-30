@@ -2130,48 +2130,67 @@ rememberedInputs.clear();
 
   saveSites();
 
-  printDynamicSection(
-      "EXCAVATION SITE REGISTERED SUCCESSFULLY!",
-      {"Site ID: " + newSite.siteID, "Site Name: " + newSite.siteName,
-       "Location: " + newSite.location,
-       "Latitude: " + to_string(newSite.latitude),
-       "Longitude: " + to_string(newSite.longitude),
-       "Description: " + newSite.description, "Status: " + newSite.status});
+  printRecordCard(
+    "EXCAVATION SITE REGISTERED",
+    {
+        UI::MOSS_GREEN +
+            "The excavation site has been successfully registered." +
+            UI::RESET,
+        "Site ID: " + newSite.siteID,
+        "Site Name: " + newSite.siteName,
+        "Location: " + newSite.location,
+        "Latitude: " + to_string(newSite.latitude),
+        "Longitude: " + to_string(newSite.longitude),
+        "Description: " + newSite.description,
+        "Status: " + newSite.status
+    }
+);
 }
 
 // VIEW ALL EXCAVATION SITES
 void displaySite(int index) {
 
-  if (index < 0 || index >= siteCount) {
-    cout << "\nInvalid excavation site index." << endl;
-    return;
-  }
+    if (index < 0 || index >= siteCount) {
+        printErrorCard(
+            "INVALID EXCAVATION SITE",
+            "The requested excavation site record is invalid."
+        );
+        return;
+    }
 
-  printDynamicSection("EXCAVATION SITE DETAILS",
-                      {"Site ID: " + sites[index].siteID,
-                       "Site Name: " + sites[index].siteName,
-                       "Location: " + sites[index].location,
-                       "Latitude: " + to_string(sites[index].latitude),
-                       "Longitude: " + to_string(sites[index].longitude),
-                       "Description: " + sites[index].description,
-                       "Status: " + sites[index].status});
+    printRecordCard(
+        "EXCAVATION SITE DETAILS",
+        {
+            "Site ID: " + sites[index].siteID,
+            "Site Name: " + sites[index].siteName,
+            "Location: " + sites[index].location,
+            "Latitude: " + to_string(sites[index].latitude),
+            "Longitude: " + to_string(sites[index].longitude),
+            "Description: " + sites[index].description,
+            "Status: " + sites[index].status
+        }
+    );
 }
 
 void viewSites() {
 
-  printDynamicSection("REGISTERED EXCAVATION SITES",
-                      {"Total Registered Sites: " + to_string(siteCount)});
+    if (siteCount == 0) {
+        printInfoCard(
+            "EXCAVATION SITE RECORDS",
+            "No excavation sites have been registered yet."
+        );
+        return;
+    }
 
-  if (siteCount == 0) {
-    cout << "No excavation sites registered yet." << endl;
-    return;
-  }
+    printInfoCard(
+        "REGISTERED EXCAVATION SITES",
+        "Total registered sites: " + to_string(siteCount)
+    );
 
-  for (int i = 0; i < siteCount; i++) {
-    displaySite(i);
-  }
+    for (int i = 0; i < siteCount; i++) {
+        displaySite(i);
+    }
 }
-
 // FIND SITE USING ID
 
 int findSite(string id) {
@@ -2237,8 +2256,8 @@ void updateSite() {
 
   ExcavationSite updatedSite{};
 
-  cout << "\n===== UPDATE SITE INFORMATION =====" << endl;
-
+  printDynamicSection("UPDATE EXCAVATION SITE", {});
+  
   while (step <= 6) {
 
     if (step == 0) {
@@ -2253,8 +2272,11 @@ void updateSite() {
       index = findSite(id);
 
       if (index == -1) {
-        cout << "\nExcavation site not found! Please try again.\n";
-        continue;
+    printErrorCard(
+        "EXCAVATION SITE NOT FOUND",
+        "No excavation site matched the entered Site ID."
+    );
+    continue;
       }
 
       updatedSite = sites[index];
@@ -2352,8 +2374,12 @@ void updateSite() {
       sites[index] = updatedSite;
       saveSites();
 
-      cout << "\nSite information successfully updated!" << endl;
-      displaySite(index);
+      printSuccessCard(
+    "EXCAVATION SITE UPDATED",
+    "The excavation site information has been successfully updated."
+);
+
+displaySite(index);
 
       return;
     }
@@ -2362,45 +2388,57 @@ void updateSite() {
 
 // DELETE SITE RECORD
 
+
 void deleteSite() {
 
-  string id;
+    string id;
 
-  cout << "\nEnter Site ID to Delete: ";
-  getline(cin >> ws, id);
+    cout << "\nEnter Site ID to Delete: ";
+    getline(cin >> ws, id);
 
-  int index = findSite(id);
+    int index = findSite(id);
 
-  if (index == -1) {
-    cout << "\nExcavation site not found!" << endl;
-    return;
-  }
-
-  for (int i = 0; i < artifactCount; i++) {
-    if (artifacts[i].siteID == id) {
-      cout << "\nCannot delete this site! "
-           << "Artifacts are still assigned to it.\n";
-      return;
+    if (index == -1) {
+        printErrorCard(
+            "EXCAVATION SITE NOT FOUND",
+            "No excavation site matched the entered Site ID."
+        );
+        return;
     }
-  }
 
-  for (int i = 0; i < excavationTeam.size(); i++) {
-    if (excavationTeam[i].siteID == id) {
-      cout << "\nCannot delete this site! "
-           << "Team members are still assigned to it.\n";
-      return;
+    for (int i = 0; i < artifactCount; i++) {
+        if (artifacts[i].siteID == id) {
+            printErrorCard(
+                "SITE DELETION NOT ALLOWED",
+                "Artifacts are still assigned to this excavation site."
+            );
+            return;
+        }
     }
-  }
 
-  for (int i = index; i < siteCount - 1; i++) {
-    sites[i] = sites[i + 1];
-  }
+    for (int i = 0; i < excavationTeam.size(); i++) {
+        if (excavationTeam[i].siteID == id) {
+            printErrorCard(
+                "SITE DELETION NOT ALLOWED",
+                "Team members are still assigned to this excavation site."
+            );
+            return;
+        }
+    }
 
-  siteCount--;
-  saveSites();
+    for (int i = index; i < siteCount - 1; i++) {
+        sites[i] = sites[i + 1];
+    }
 
-  cout << "\nSite record successfully deleted!" << endl;
+    siteCount--;
+    saveSites();
+
+    printSuccessCard(
+        "EXCAVATION SITE DELETED",
+        "The excavation site record has been successfully deleted."
+    );
 }
+
 
 // ========================================
 // EXCAVATION SITE FILE HANDLING
