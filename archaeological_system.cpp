@@ -1703,10 +1703,11 @@ string readValidatedText(string prompt) {
     getline(cin, input);
 
     if (input.length() > 200) {
-      cout << "Input too long! Maximum of 200 characters allowed. Please try "
-              "again.\n";
-      continue;
-    }
+    cout << "\nInput too long! Maximum of 200 characters allowed. "
+         << "Please enter a shorter description.\n";
+
+    continue;
+}
 
     if (isValidText(input)) {
       return input;
