@@ -5794,227 +5794,291 @@ void deletePreservationRecord() {
 
 void restorationMuseumMenu() {
 
-  int choice;
+    int choice;
 
-  do {
+    do {
 
-    printDynamicSection(
-        "RESTORATION AND MUSEUM MANAGEMENT",
-        {"FACILITY AND MUSEUM RECORDS", "1. Register Facility or Museum",
-         "2. View All Facilities and Museums", "3. Search Facility or Museum",
-         "4. Update Facility Information", "5. Delete Facility Record",
+        printDynamicSection(
+            "RESTORATION AND MUSEUM MANAGEMENT",
+            {
+                "FACILITY AND MUSEUM RECORDS",
+                "[1] Register Facility or Museum",
+                "[2] View All Facilities and Museums",
+                "[3] Search Facility or Museum",
+                "[4] Update Facility Information",
+                "[5] Delete Facility Record",
+                "",
+                "ARTIFACT TRANSFERS",
+                "[6] Record Artifact Transfer",
+                "[7] View All Artifact Transfers",
+                "[8] Search Artifact Transfer",
+                "[9] Return to Admin Menu"
+            }
+        );
 
-         "ARTIFACT TRANSFERS", "6. Record Artifact Transfer",
-         "7. View All Artifact Transfers", "8. Search Artifact Transfer",
-         "9. Return to Admin Menu"});
+        choice = readValidatedInteger("\nEnter your choice: ");
 
-    choice = readValidatedInteger("\nEnter your choice: ");
+        switch (choice) {
 
-    switch (choice) {
+            case 1:
+                registerFacility();
+                break;
 
-    case 1:
-      registerFacility();
-      break;
+            case 2:
+                viewFacilities();
+                break;
 
-    case 2:
-      viewFacilities();
-      break;
+            case 3:
+                searchFacility();
+                break;
 
-    case 3:
-      searchFacility();
-      break;
+            case 4:
+                updateFacility();
+                break;
 
-    case 4:
-      updateFacility();
-      break;
+            case 5:
+                deleteFacility();
+                break;
 
-    case 5:
-      deleteFacility();
-      break;
+            case 6:
+                recordArtifactTransfer();
+                break;
 
-    case 6:
-      recordArtifactTransfer();
-      break;
+            case 7:
+                viewArtifactTransfers();
+                break;
 
-    case 7:
-      viewArtifactTransfers();
-      break;
+            case 8:
+                searchArtifactTransfer();
+                break;
 
-    case 8:
-      searchArtifactTransfer();
-      break;
+            case 9:
+                printInfoCard(
+                    "RETURNING TO ADMIN MENU",
+                    "You are being returned to the Admin Menu."
+                );
+                break;
 
-    case 9:
-      cout << "\nReturning to Main Menu..." << endl;
-      break;
+            default:
+                printErrorCard(
+                    "INVALID MENU SELECTION",
+                    "Please select a valid option from 1 to 9."
+                );
+        }
 
-    default:
-      cout << "\nInvalid choice!" << endl;
-    }
-
-  } while (choice != 9);
+    } while (choice != 9);
 }
 
 // REGISTER FACILITY OR MUSEUM
 
 void registerFacility() {
 
-  if (facilityCount >= MAX_FACILITIES) {
-    cout << "\nMaximum number of facility records reached!" << endl;
-    return;
-  }
+    if (facilityCount >= MAX_FACILITIES) {
 
-  HeritageFacility newFacility{};
+        printErrorCard(
+            "FACILITY LIMIT REACHED",
+            "The maximum number of facility records has been reached."
+        );
 
-  cout << "\n===== REGISTER FACILITY OR MUSEUM =====" << endl;
-  
-
-  int step = 0;
-
-  while (step <= 5) {
-
-    if (step == 0) {
-
-      cout << "\n1. Restoration Facility" << endl;
-      cout << "2. Museum" << endl;
-
-      int typeChoice = readBackInteger("\nSelect Institution Type:");
-
-      if (typeChoice == 0) {
         return;
-      }
-
-      if (typeChoice < 1 || typeChoice > 2) {
-        cout << "\nInvalid selection! Choose 1 or 2.\n";
-        continue;
-      }
-
-      if (typeChoice == 1) {
-        newFacility.facilityType = "Restoration Facility";
-      } else {
-        newFacility.facilityType = "Museum";
-      }
-
-      step++;
     }
 
-    else if (step == 1) {
+    HeritageFacility newFacility{};
 
-      newFacility.facilityName = readBackText("\nEnter Institution Name:");
+    printDynamicSection(
+        "REGISTER FACILITY OR MUSEUM",
+        {
+            "Enter the required institution information.",
+            "Complete all fields to register the institution."
+        }
+    );
 
-      if (newFacility.facilityName == "0") {
-        step--;
-        continue;
-      }
+    int step = 0;
 
-      step++;
+    while (step <= 5) {
+
+        if (step == 0) {
+
+            printRecordCard(
+                "INSTITUTION TYPE OPTIONS",
+                {
+                    "1. Restoration Facility",
+                    "2. Museum"
+                }
+            );
+
+            int typeChoice =
+                readBackInteger("Select Institution Type:");
+
+            if (typeChoice == 0) {
+                return;
+            }
+
+            if (typeChoice < 1 || typeChoice > 2) {
+
+                printErrorCard(
+                    "INVALID INSTITUTION TYPE",
+                    "Please select either 1 or 2."
+                );
+
+                continue;
+            }
+
+            if (typeChoice == 1) {
+                newFacility.facilityType = "Restoration Facility";
+            } else {
+                newFacility.facilityType = "Museum";
+            }
+
+            step++;
+        }
+
+        else if (step == 1) {
+
+            newFacility.facilityName =
+                readBackText("Enter Institution Name:");
+
+            if (newFacility.facilityName == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 2) {
+
+            newFacility.location =
+                readBackText("Enter Location:");
+
+            if (newFacility.location == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 3) {
+
+            newFacility.contactPerson =
+                readValidatedName("Enter Contact Person:");
+
+            if (newFacility.contactPerson == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 4) {
+
+            newFacility.contactNumber =
+                readBackDigits("Enter Contact Number:");
+
+            if (newFacility.contactNumber == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 5) {
+
+            newFacility.services =
+                readBackText("Enter Services or Facilities Offered:");
+
+            if (newFacility.services == "0") {
+                step--;
+                continue;
+            }
+
+            newFacility.facilityID = nextFacilityID;
+
+            facilities[facilityCount] = newFacility;
+
+            facilityCount++;
+            nextFacilityID++;
+
+            printSuccessCard(
+                "INSTITUTION REGISTERED",
+                "The facility or museum has been successfully registered."
+            );
+
+            displayFacility(facilityCount - 1);
+
+            return;
+        }
     }
-
-    else if (step == 2) {
-
-      newFacility.location = readBackText("\nEnter Location:");
-
-      if (newFacility.location == "0") {
-        step--;
-        continue;
-      }
-
-      step++;
-    }
-
-    else if (step == 3) {
-
-      newFacility.contactPerson = readValidatedName("\nEnter Contact Person:");
-
-      if (newFacility.contactPerson == "0") {
-        step--;
-        continue;
-      }
-
-      step++;
-    }
-
-    else if (step == 4) {
-
-      newFacility.contactNumber = readBackDigits("\nEnter Contact Number:");
-
-      if (newFacility.contactNumber == "0") {
-        step--;
-        continue;
-      }
-
-      step++;
-    }
-
-    else if (step == 5) {
-
-      newFacility.services =
-          readBackText("\nEnter Services or Facilities Offered:");
-
-      if (newFacility.services == "0") {
-        step--;
-        continue;
-      }
-
-      newFacility.facilityID = nextFacilityID;
-
-      facilities[facilityCount] = newFacility;
-
-      facilityCount++;
-      nextFacilityID++;
-
-      cout << "\nInstitution successfully registered!" << endl;
-      cout << "Facility ID: " << newFacility.facilityID << endl;
-      cout << "Institution Name: " << newFacility.facilityName << endl;
-      cout << "Institution Type: " << newFacility.facilityType << endl;
-
-      return;
-    }
-  }
 }
 
 // DISPLAY FACILITY OR MUSEUM
 
 void displayFacility(int index) {
-  printHorizontalBorder({
-      "Facility ID: " + to_string(facilities[index].facilityID),
-      "Institution Name: " + facilities[index].facilityName,
-      "Institution Type: " + facilities[index].facilityType,
-      "Location: " + facilities[index].location,
-      "Contact Person: " + facilities[index].contactPerson,
-      "Contact Number: " + facilities[index].contactNumber,
-      "Services Offered: " + facilities[index].services
-  });
 
-  cout << "Facility ID: " << facilities[index].facilityID << endl;
-  cout << "Institution Name: " << facilities[index].facilityName << endl;
-  cout << "Institution Type: " << facilities[index].facilityType << endl;
-  cout << "Location: " << facilities[index].location << endl;
-  cout << "Contact Person: " << facilities[index].contactPerson << endl;
-  cout << "Contact Number: " << facilities[index].contactNumber << endl;
-  cout << "Services Offered: " << facilities[index].services << endl;
+    if (index < 0 || index >= facilityCount) {
 
-  printHorizontalBorder({
-      "Services Offered: " + facilities[index].services
-  });
+        printErrorCard(
+            "INVALID FACILITY RECORD",
+            "The requested facility record is invalid."
+        );
+
+        return;
+    }
+
+    printRecordCard(
+        "FACILITY AND MUSEUM DETAILS",
+        {
+            "Facility ID: " +
+                to_string(facilities[index].facilityID),
+
+            "Institution Name: " +
+                facilities[index].facilityName,
+
+            "Institution Type: " +
+                facilities[index].facilityType,
+
+            "Location: " +
+                facilities[index].location,
+
+            "Contact Person: " +
+                facilities[index].contactPerson,
+
+            "Contact Number: " +
+                facilities[index].contactNumber,
+
+            "Services Offered: " +
+                facilities[index].services
+        }
+    );
 }
 
 // VIEW ALL FACILITIES AND MUSEUMS
 
 void viewFacilities() {
 
-  if (facilityCount == 0) {
+    if (facilityCount == 0) {
 
-    cout << "\nNo registered facilities or museums available." << endl;
-    return;
-  }
+        printInfoCard(
+            "FACILITY AND MUSEUM RECORDS",
+            "No registered facilities or museums are currently available."
+        );
 
-  cout << "\n===== REGISTERED FACILITIES AND MUSEUMS =====" << endl;
+        return;
+    }
 
-  for (int i = 0; i < facilityCount; i++) {
+    printInfoCard(
+        "REGISTERED FACILITIES AND MUSEUMS",
+        "Total registered institutions: " +
+            to_string(facilityCount)
+    );
 
-    displayFacility(i);
-  }
+    for (int i = 0; i < facilityCount; i++) {
+
+        displayFacility(i);
+    }
 }
 
 // FIND FACILITY USING FACILITY ID
@@ -6036,191 +6100,256 @@ int findFacility(int id) {
 
 void searchFacility() {
 
-  
+    int id = readBackInteger("Enter Facility ID to Search:");
 
-  int id = readBackInteger("\nEnter Facility ID to Search:");
+    if (id == 0) {
+        return;
+    }
 
-  if (id == 0) {
-    return;
-  }
+    int index = findFacility(id);
 
-  int index = findFacility(id);
+    if (index == -1) {
 
-  if (index == -1) {
-    cout << "\nFacility record not found!" << endl;
-    return;
-  }
+        printErrorCard(
+            "FACILITY NOT FOUND",
+            "No facility or museum matched the entered Facility ID."
+        );
 
-  cout << "\n===== FACILITY RECORD FOUND =====" << endl;
+        return;
+    }
 
-  displayFacility(index);
+    printSuccessCard(
+        "FACILITY RECORD FOUND",
+        "The requested facility or museum has been successfully located."
+    );
+
+    displayFacility(index);
 }
 
 // UPDATE FACILITY INFORMATION
 
 void updateFacility() {
 
-  cout << "\n===== UPDATE FACILITY INFORMATION =====" << endl;
- 
+    printDynamicSection(
+        "UPDATE FACILITY INFORMATION",
+        {
+            "Enter the Facility ID you want to update.",
+            "You may return to the previous input."
+        }
+    );
 
-  int step = 0;
-  int index = -1;
-  int id;
+    int step = 0;
+    int index = -1;
+    int id;
 
-  HeritageFacility updatedFacility{};
+    HeritageFacility updatedFacility{};
 
-  while (step <= 5) {
+    while (step <= 5) {
 
-    if (step == 0) {
+        if (step == 0) {
 
-      id = readBackInteger("\nEnter Facility ID to Update:");
+            id = readBackInteger("Enter Facility ID to Update:");
 
-      if (id == 0) {
-        return;
-      }
+            if (id == 0) {
+                return;
+            }
 
-      index = findFacility(id);
+            index = findFacility(id);
 
-      if (index == -1) {
-        cout << "\nFacility record not found! Please try again.\n";
-        continue;
-      }
+            if (index == -1) {
 
-      updatedFacility = facilities[index];
+                printErrorCard(
+                    "FACILITY NOT FOUND",
+                    "No facility record matched the entered ID. Please try again."
+                );
 
-      step++;
+                continue;
+            }
+
+            updatedFacility = facilities[index];
+
+            printInfoCard(
+                "CURRENT FACILITY RECORD",
+                "The selected institution is ready to be updated."
+            );
+
+            displayFacility(index);
+
+            step++;
+        }
+
+        else if (step == 1) {
+
+            updatedFacility.facilityName =
+                readBackText("Enter New Institution Name:");
+
+            if (updatedFacility.facilityName == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 2) {
+
+            updatedFacility.location =
+                readBackText("Enter New Location:");
+
+            if (updatedFacility.location == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 3) {
+
+            updatedFacility.contactPerson =
+                readValidatedName("Enter New Contact Person:");
+
+            if (updatedFacility.contactPerson == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 4) {
+
+            updatedFacility.contactNumber =
+                readBackDigits("Enter New Contact Number:");
+
+            if (updatedFacility.contactNumber == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 5) {
+
+            updatedFacility.services =
+                readBackText("Enter New Services Offered:");
+
+            if (updatedFacility.services == "0") {
+                step--;
+                continue;
+            }
+
+            facilities[index] = updatedFacility;
+
+            printSuccessCard(
+                "FACILITY INFORMATION UPDATED",
+                "The institution information has been successfully updated."
+            );
+
+            displayFacility(index);
+
+            return;
+        }
     }
-
-    else if (step == 1) {
-
-      updatedFacility.facilityName =
-          readBackText("\nEnter New Institution Name:");
-
-      if (updatedFacility.facilityName == "0") {
-        step--;
-        continue;
-      }
-
-      step++;
-    }
-
-    else if (step == 2) {
-
-      updatedFacility.location = readBackText("\nEnter New Location:");
-
-      if (updatedFacility.location == "0") {
-        step--;
-        continue;
-      }
-
-      step++;
-    }
-
-    else if (step == 3) {
-
-      updatedFacility.contactPerson =
-          readValidatedName("\nEnter New Contact Person:");
-
-      if (updatedFacility.contactPerson == "0") {
-        step--;
-        continue;
-      }
-
-      step++;
-    }
-
-    else if (step == 4) {
-
-      updatedFacility.contactNumber =
-          readBackDigits("\nEnter New Contact Number:");
-
-      if (updatedFacility.contactNumber == "0") {
-        step--;
-        continue;
-      }
-
-      step++;
-    }
-
-    else if (step == 5) {
-
-      updatedFacility.services = readBackText("\nEnter New Services Offered:");
-
-      if (updatedFacility.services == "0") {
-        step--;
-        continue;
-      }
-
-      facilities[index] = updatedFacility;
-
-      cout << "\nFacility information successfully updated!" << endl;
-
-      displayFacility(index);
-
-      return;
-    }
-  }
 }
 
 // DELETE FACILITY RECORD
 
 void deleteFacility() {
 
- 
+    while (true) {
 
-  while (true) {
+        int id = readBackInteger("Enter Facility ID to Delete:");
 
-    int id = readBackInteger("\nEnter Facility ID to Delete:");
+        if (id == 0) {
+            return;
+        }
 
-    if (id == 0) {
-      return;
+        int index = findFacility(id);
+
+        if (index == -1) {
+
+            printErrorCard(
+                "FACILITY NOT FOUND",
+                "No facility record matched the entered ID. Please try again."
+            );
+
+            continue;
+        }
+
+        bool linkedToTransfer = false;
+
+        for (int i = 0; i < transferCount; i++) {
+
+            if (transfers[i].facilityID == id) {
+                linkedToTransfer = true;
+                break;
+            }
+        }
+
+        if (linkedToTransfer) {
+
+            printErrorCard(
+                "FACILITY DELETION BLOCKED",
+                "This facility is linked to an artifact transfer record. "
+                "It cannot be deleted."
+            );
+
+            return;
+        }
+
+        printRecordCard(
+            "FACILITY SELECTED FOR DELETION",
+            {
+                "Facility ID: " +
+                    to_string(facilities[index].facilityID),
+
+                "Institution Name: " +
+                    facilities[index].facilityName,
+
+                "Institution Type: " +
+                    facilities[index].facilityType,
+
+                "Location: " +
+                    facilities[index].location,
+
+                "Contact Person: " +
+                    facilities[index].contactPerson
+            }
+        );
+
+        char confirmation = readBackConfirmation(
+            "Are you sure you want to delete this facility? (Y/N): "
+        );
+
+        if (confirmation == 'B') {
+            continue;
+        }
+
+        if (confirmation == 'N') {
+
+            printInfoCard(
+                "DELETION CANCELLED",
+                "The facility record was not deleted."
+            );
+
+            return;
+        }
+
+        for (int i = index; i < facilityCount - 1; i++) {
+            facilities[i] = facilities[i + 1];
+        }
+
+        facilityCount--;
+
+        printSuccessCard(
+            "FACILITY RECORD DELETED",
+            "The facility record has been successfully deleted."
+        );
+
+        return;
     }
-
-    int index = findFacility(id);
-
-    if (index == -1) {
-      cout << "\nFacility record not found! Please try again.\n";
-      continue;
-    }
-
-    bool linkedToTransfer = false;
-
-    for (int i = 0; i < transferCount; i++) {
-
-      if (transfers[i].facilityID == id) {
-        linkedToTransfer = true;
-        break;
-      }
-    }
-
-    if (linkedToTransfer) {
-      cout << "\nCannot delete this facility." << endl;
-      cout << "It is linked to an artifact transfer record." << endl;
-      return;
-    }
-
-    char confirmation = readBackConfirmation(
-        "\nAre you sure you want to delete this facility? (Y/N): ");
-
-    if (confirmation == 'B') {
-      continue;
-    }
-
-    if (confirmation == 'N') {
-      cout << "\nDeletion cancelled." << endl;
-      return;
-    }
-
-    for (int i = index; i < facilityCount - 1; i++) {
-      facilities[i] = facilities[i + 1];
-    }
-
-    facilityCount--;
-
-    cout << "\nFacility record successfully deleted!" << endl;
-
-    return;
-  }
 }
 
 // RECORD ARTIFACT TRANSFER
