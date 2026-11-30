@@ -1335,37 +1335,52 @@ void userMenu() {
 void trackingReportsMenu();
 
 void adminMenu() {
-  int choice;
 
-  do {
-    printDynamicSection(
-        "ADMIN MENU", {"[1] Tracking and Records", "[2] Reports",
-                       "[3] Restoration and Museum Management", "[4] Log Out"});
+    int choice;
 
-    choice = readValidatedInteger("Enter your choice: ");
+    do {
 
-    switch (choice) {
-    case 1:
-      trackingReportsMenu();
-      break;
+        printDynamicSection(
+            "ADMIN MENU",
+            {
+                "[1] Tracking and Records",
+                "[2] Reports",
+                "[3] Restoration and Museum Management",
+                "[4] Log Out"
+            }
+        );
 
-    case 2:
-      reportsMenu();
-      break;
+        choice = readValidatedInteger("Enter your choice: ");
 
-    case 3:
-      restorationMuseumMenu();
-      break;
+        switch (choice) {
 
-    case 4:
-      cout << "\nLogging out...\n";
-      break;
+            case 1:
+                trackingReportsMenu();
+                break;
 
-    default:
-      cout << "\nInvalid choice. Please try again.\n";
-    }
+            case 2:
+                reportsMenu();
+                break;
 
-  } while (choice != 4);
+            case 3:
+                restorationMuseumMenu();
+                break;
+
+            case 4:
+                printInfoCard(
+                    "ADMIN ACCESS",
+                    "Logging out..."
+                );
+                break;
+
+            default:
+                printErrorCard(
+                    "INVALID OPTION",
+                    "Please select a valid Admin Menu option."
+                );
+        }
+
+    } while (choice != 4);
 }
 
 
@@ -1423,47 +1438,62 @@ void login() {
 
 
 void trackingReportsMenu() {
-  int choice;
 
-  do {
-    printDynamicSection(
-        "TRACKING AND RECORDS",
-        {"[1] View Excavation Site Records", "[2] View Artifact Catalogue",
-         "[3] View Classification Records", "[4] View Age Estimation Records",
-         "[5] View Preservation Records", "[6] Back to Admin Menu"});
+    int choice;
 
-    choice = readValidatedInteger("Enter your choice: ");
+    do {
 
-    switch (choice) {
-    case 1:
-      viewSites();
-      break;
+        printDynamicSection(
+            "TRACKING AND RECORDS",
+            {
+                "[1] View Excavation Site Records",
+                "[2] View Artifact Catalogue",
+                "[3] View Classification Records",
+                "[4] View Age Estimation Records",
+                "[5] View Preservation Records",
+                "[6] Back to Admin Menu"
+            }
+        );
 
-    case 2:
-      viewArtifacts();
-      break;
+        choice = readValidatedInteger("Enter your choice: ");
 
-    case 3:
-      viewClassifications();
-      break;
+        switch (choice) {
 
-    case 4:
-      viewAgeEstimates();
-      break;
+            case 1:
+                viewSites();
+                break;
 
-    case 5:
-      viewPreservationRecords();
-      break;
+            case 2:
+                viewArtifacts();
+                break;
 
-    case 6:
-      cout << "\nReturning to Admin Menu...\n";
-      break;
+            case 3:
+                viewClassifications();
+                break;
 
-    default:
-      cout << "\nInvalid choice!\n";
-    }
+            case 4:
+                viewAgeEstimates();
+                break;
 
-  } while (choice != 6);
+            case 5:
+                viewPreservationRecords();
+                break;
+
+            case 6:
+                printInfoCard(
+                    "TRACKING AND RECORDS",
+                    "Returning to Admin Menu..."
+                );
+                break;
+
+            default:
+                printErrorCard(
+                    "INVALID OPTION",
+                    "Please select a valid Tracking and Records option."
+                );
+        }
+
+    } while (choice != 6);
 }
 
 // MAIN FUNCTION
