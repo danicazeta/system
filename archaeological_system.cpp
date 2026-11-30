@@ -1600,6 +1600,21 @@ string cleanBackPrompt(string prompt) {
   return prompt;
 }
 
+string colorBackInstruction(string prompt) {
+    const string instruction = "(0 = Back";
+    size_t position = prompt.find(instruction);
+
+    if (position != string::npos) {
+        prompt.replace(
+            position,
+            instruction.length(),
+            UI::BACK_RED + instruction + UI::RESET
+        );
+    }
+
+    return prompt;
+}
+
 // Read one keyboard key without displaying typed characters automatically.
 int readEditableKey() {
 #ifdef _WIN32
@@ -1660,6 +1675,7 @@ int readEditableKey() {
 // Editable console input with remembered answers.
 string readEditableLine(string prompt) {
   prompt = cleanBackPrompt(prompt);
+  string displayPrompt = colorBackInstruction(prompt);
 
   string input = rememberedInputs[prompt];
   size_t cursor = input.length();
