@@ -113,11 +113,64 @@ string makeBigTextLine(string word, int row) {
 
 
 
-string getSystemBanner() {
-    const string RESET = "\033[0m";
-    const string CYAN = "\033[1;38;2;45;220;235m";
-    const string YELLOW = "\033[1;38;2;255;210;55m";
 
+namespace UI {
+    const string RESET = "\033[0m";
+    const string BOLD = "\033[1m";
+
+    // Ancient Earth & Heritage palette
+    const string SANDSTONE = "\033[1;38;2;199;168;120m";
+    const string PARCHMENT = "\033[38;2;232;220;196m";
+    const string TERRACOTTA = "\033[38;2;168;93;59m";
+    const string MOSS_GREEN = "\033[38;2;102;124;104m";
+    const string BACK_RED = "\033[1;38;2;224;90;71m";
+
+    void success(string message) {
+        cout << MOSS_GREEN << "[SUCCESS] " << message << RESET << endl;
+    }
+
+    void error(string message) {
+        cout << TERRACOTTA << "[ERROR] " << message << RESET << endl;
+    }
+
+    void warning(string message) {
+        cout << TERRACOTTA << "[WARNING] " << message << RESET << endl;
+    }
+
+    void info(string message) {
+        cout << SANDSTONE << "[INFO] " << message << RESET << endl;
+    }
+
+    void title(string message) {
+        cout << BOLD << SANDSTONE << message << RESET << endl;
+    }
+
+    void highlight(string message) {
+        cout << SANDSTONE << message << RESET;
+    }
+}
+
+
+// Calculates the visible length of text, ignoring ANSI color codes.
+int visibleTextLength(const string& text) {
+    int length = 0;
+    bool insideColorCode = false;
+
+    for (char c : text) {
+        if (c == '\033') {
+            insideColorCode = true;
+        } else if (insideColorCode && c == 'm') {
+            insideColorCode = false;
+        } else if (!insideColorCode) {
+            length++;
+        }
+    }
+
+    return length;
+}
+
+
+string getSystemBanner() {
     const int WIDTH = 64;
 
     ostringstream banner;
@@ -125,245 +178,223 @@ string getSystemBanner() {
     banner << "\n";
 
     // Top border
-    banner << CYAN << "  ╔"
+    banner << UI::SANDSTONE << "  ╔"
            << repeatUtf8("═", WIDTH)
-           << "╗" << RESET << "\n";
+           << "╗" << UI::RESET << "\n";
 
     // Space above title
-    banner << CYAN << "  ║"
+    banner << UI::SANDSTONE << "  ║"
            << string(WIDTH, ' ')
-           << "║" << RESET << "\n";
+           << "║" << UI::RESET << "\n";
 
-        // Large ARCHAEOLOGICAL text
+    // ARCHAEOLOGICAL
     for (int i = 0; i < 5; i++) {
-        banner << CYAN << "  ║"
+        banner << UI::SANDSTONE << "  ║"
+               << UI::PARCHMENT
                << makeBigTextLine("ARCHAEOLOGICAL", i)
-               << "║" << RESET << "\n";
+               << UI::SANDSTONE << "║"
+               << UI::RESET << "\n";
     }
 
-    // Large SYSTEM text
+    // SYSTEM
     for (int i = 0; i < 5; i++) {
-        banner << CYAN << "  ║"
-               << YELLOW << makeBigTextLine("SYSTEM", i)
-               << CYAN << "║" << RESET << "\n";
+        banner << UI::SANDSTONE << "  ║"
+               << UI::TERRACOTTA
+               << makeBigTextLine("SYSTEM", i)
+               << UI::SANDSTONE << "║"
+               << UI::RESET << "\n";
     }
 
     // Space below title
-    banner << CYAN << "  ║"
+    banner << UI::SANDSTONE << "  ║"
            << string(WIDTH, ' ')
-           << "║" << RESET << "\n";
+           << "║" << UI::RESET << "\n";
 
     // Bottom border
-    banner << CYAN << "  ╚"
+    banner << UI::SANDSTONE << "  ╚"
            << repeatUtf8("═", WIDTH)
-           << "╝" << RESET << "\n\n";
+           << "╝" << UI::RESET << "\n\n";
 
     return banner.str();
 }
 
 
-
+// COMPLETE BOX BORDER FOR EVERY DYNAMIC SECTION
 void printDynamicSection(string title, vector<string> content) {
-  ostringstream section;
+    ostringstream section;
 
-  int width = 40;
+    int width = 40;
 
-  // Determine the longest content or title.
-  if (title.length() > width) {
-    width = title.length();
-  }
+    // Find the longest visible line.
+    width = max(width, visibleTextLength(title));
 
-  for (const string &line : content) {
-    if (line.length() > width) {
-      width = line.length();
+    for (const string& line : content) {
+        width = max(width, visibleTextLength(line));
     }
-  }
 
-  // Print top border.
-  section << "\n" << string(width + 4, '=') << "\n";
+    string horizontalBorder = repeatUtf8("─", width + 2);
 
-  // Center the title.
-  int padding = (width + 4 - title.length()) / 2;
-  section << string(padding, ' ') << title << "\n";
+    // Top border
+    section << "\n"
+            << UI::SANDSTONE << "  ┌"
+            << horizontalBorder << "┐"
+            << UI::RESET << "\n";
 
-  // Print separator.
-  section << string(width + 4, '=') << "\n";
+    // Centered title
+    int titlePadding = width - visibleTextLength(title);
+    int leftPadding = titlePadding / 2;
+    int rightPadding = titlePadding - leftPadding;
 
-  // Print content.
-  for (const string &line : content) {
-    section << "  " << line << "\n";
-  }
+    section << UI::SANDSTONE << "  │ "
+            << UI::RESET
+            << string(leftPadding, ' ')
+            << UI::BOLD << UI::SANDSTONE << title
+            << UI::RESET
+            << string(rightPadding, ' ')
+            << UI::SANDSTONE << " │"
+            << UI::RESET << "\n";
 
-  // Print bottom border.
-  section << string(width + 4, '=') << "\n";
+    // Title separator
+    section << UI::SANDSTONE << "  ├"
+            << horizontalBorder << "┤"
+            << UI::RESET << "\n";
 
-  // Add the system banner only to the main menu.
-  string screenContent;
+    // Section content
+    for (const string& line : content) {
+        int lineLength = visibleTextLength(line);
+        int padding = width - lineLength;
 
-  if (title == "MAIN MENU") {
-    screenContent = getSystemBanner() + section.str();
-  } else {
-    screenContent = section.str();
-  }
+        section << UI::SANDSTONE << "  │ "
+                << UI::RESET
+                << UI::PARCHMENT << line
+                << UI::RESET
+                << string(padding, ' ')
+                << UI::SANDSTONE << " │"
+                << UI::RESET << "\n";
+    }
 
-  // Display the section using the two-screen history.
-  if (screenHistory != nullptr) {
-    screenHistory->showScreen(screenContent);
-  } else {
-    cout << screenContent;
-  }
+    // Bottom border
+    section << UI::SANDSTONE << "  └"
+            << horizontalBorder << "┘"
+            << UI::RESET << "\n";
+
+    string screenContent;
+
+    if (title == "MAIN MENU") {
+        screenContent = getSystemBanner() + section.str();
+    } else {
+        screenContent = section.str();
+    }
+
+    if (screenHistory != nullptr) {
+        screenHistory->showScreen(screenContent);
+    } else {
+        cout << screenContent;
+    }
 }
 
 
- // UNIFORM DYNAMIC HORIZONTAL BORDER
+// UNIFORM HORIZONTAL BORDER
 void printHorizontalBorder(const vector<string>& content) {
-  size_t width = 40;
+    size_t width = 40;
 
-  for (const string& line : content) {
-    width = max(width, line.length());
-  }
-
-  cout << string(width, '=') << endl;
-}
-
-// ==========================================
-// SYSTEM COLOR UI
-// ==========================================
-
-namespace UI {
-  const string RESET = "\033[0m";
-  const string BOLD = "\033[1m";
-
-  const string RED = "\033[31m";
-  const string GREEN = "\033[32m";
-  const string YELLOW = "\033[33m";
-  const string BLUE = "\033[34m";
-  const string MAGENTA = "\033[35m";
-  const string CYAN = "\033[36m";
-  const string WHITE = "\033[37m";
-  const string GOLD = "\033[38;5;220m";
-
-  void success(string message) {
-    cout << GREEN << "[SUCCESS] " << message << RESET << endl;
-  }
-
-  void error(string message) {
-    cout << RED << "[ERROR] " << message << RESET << endl;
-  }
-
-  void warning(string message) {
-    cout << YELLOW << "[WARNING] " << message << RESET << endl;
-  }
-
-  void info(string message) {
-    cout << CYAN << "[INFO] " << message << RESET << endl;
-  }
-
-  void title(string message) {
-    cout << BOLD << GOLD << message << RESET << endl;
-  }
-
-  void highlight(string message) {
-    cout << CYAN << message << RESET;
-  }
-}
-
-
-void printSystemBanner() {
-  cout << "\n";
-
-  cout << "  ";
-  cout << "\033[1;96m";
-  cout << "ARCHAEOLOGICAL";
-  cout << "\033[0m\n";
-
-  cout << "  ";
-  cout << "\033[1;93m\033[1m";
-  cout << "MANAGEMENT SYSTEM";
-  cout << "\033[0m\n\n";
-
-  cout << "\033[1;96m";
-  cout << "  ==================================================\n";
-  cout << "\033[0m";
-
-  cout << "\033[1;97m\033[1m";
-  cout << "       DIG  |  DOCUMENT  |  DISCOVER\n";
-  cout << "\033[0m";
-
-  cout << "\033[1;96m";
-  cout << "  ==================================================\n";
-  cout << "\033[0m\n";
-}
-
-
-
-int interactiveMenu(string menuTitle, vector<string> options) {
-  int selected = 0;
-
-  while (true) {
-    vector<string> displayOptions;
-
-    for (int i = 0; i < options.size(); i++) {
-      if (i == selected) {
-        displayOptions.push_back(
-            "\033[1;97;44m  > " + options[i] + "  \033[0m");
-      } else {
-        displayOptions.push_back(
-            "\033[1;36m    " + options[i] + "\033[0m");
-      }
+    for (const string& line : content) {
+        width = max(width, line.length());
     }
 
-    displayOptions.push_back("");
-    displayOptions.push_back(
-        "\033[1;33m  UP/DOWN: Navigate | ENTER: Select\033[0m");
+    cout << UI::SANDSTONE
+         << string(width, '─')
+         << UI::RESET << endl;
+}
 
-    printDynamicSection(menuTitle, displayOptions);
 
-    int key;
+// LEGACY SYSTEM BANNER
+void printSystemBanner() {
+    cout << "\n"
+         << UI::PARCHMENT << "  ARCHAEOLOGICAL\n"
+         << UI::TERRACOTTA << "  MANAGEMENT SYSTEM\n\n"
+         << UI::SANDSTONE
+         << "  ==================================================\n"
+         << UI::PARCHMENT
+         << "       DIG  |  DOCUMENT  |  DISCOVER\n"
+         << UI::SANDSTONE
+         << "  ==================================================\n"
+         << UI::RESET << "\n";
+}
+
+
+// INTERACTIVE MENU
+int interactiveMenu(string menuTitle, vector<string> options) {
+    int selected = 0;
+
+    while (true) {
+        vector<string> displayOptions;
+
+        for (int i = 0; i < options.size(); i++) {
+            if (i == selected) {
+                displayOptions.push_back(
+                    "\033[1;38;2;232;220;196;48;2;168;93;59m  > "
+                    + options[i] + "  \033[0m");
+            } else {
+                displayOptions.push_back(
+                    UI::PARCHMENT + "    " + options[i] + UI::RESET);
+            }
+        }
+
+        displayOptions.push_back("");
+        displayOptions.push_back(
+            UI::SANDSTONE +
+            "  UP/DOWN: Navigate | ENTER: Select" +
+            UI::RESET
+        );
+
+        printDynamicSection(menuTitle, displayOptions);
+
+        int key;
 
 #ifdef _WIN32
-    key = _getch();
+        key = _getch();
 
-    if (key == 0 || key == 224) {
-      key = _getch();
+        if (key == 0 || key == 224) {
+            key = _getch();
 
-      if (key == 72) {
-        selected = (selected - 1 + options.size()) % options.size();
-      } else if (key == 80) {
-        selected = (selected + 1) % options.size();
-      }
-    } else if (key == 13) {
-      return selected;
-    }
+            if (key == 72) {
+                selected = (selected - 1 + options.size()) % options.size();
+            } else if (key == 80) {
+                selected = (selected + 1) % options.size();
+            }
+        } else if (key == 13) {
+            return selected;
+        }
+
 #else
-    struct termios oldSettings, newSettings;
+        struct termios oldSettings, newSettings;
 
-    tcgetattr(STDIN_FILENO, &oldSettings);
-    newSettings = oldSettings;
-    newSettings.c_lflag &= ~(ICANON | ECHO);
-    tcsetattr(STDIN_FILENO, TCSANOW, &newSettings);
+        tcgetattr(STDIN_FILENO, &oldSettings);
+        newSettings = oldSettings;
+        newSettings.c_lflag &= ~(ICANON | ECHO);
+        tcsetattr(STDIN_FILENO, TCSANOW, &newSettings);
 
-    key = getchar();
+        key = getchar();
 
-    if (key == 27) {
-      getchar();
-      key = getchar();
+        if (key == 27) {
+            getchar();
+            key = getchar();
 
-      if (key == 'A') {
-        selected = (selected - 1 + options.size()) % options.size();
-      } else if (key == 'B') {
-        selected = (selected + 1) % options.size();
-      }
-    } else if (key == '\n' || key == '\r') {
-      tcsetattr(STDIN_FILENO, TCSANOW, &oldSettings);
-      return selected;
-    }
+            if (key == 'A') {
+                selected = (selected - 1 + options.size()) % options.size();
+            } else if (key == 'B') {
+                selected = (selected + 1) % options.size();
+            }
+        } else if (key == '\n' || key == '\r') {
+            tcsetattr(STDIN_FILENO, TCSANOW, &oldSettings);
+            return selected;
+        }
 
-    tcsetattr(STDIN_FILENO, TCSANOW, &oldSettings);
+        tcsetattr(STDIN_FILENO, TCSANOW, &oldSettings);
 #endif
-  }
+    }
 }
-
 
 // MAXIMUM NUMBER OF SITES
 const int MAX_SITES = 100;
