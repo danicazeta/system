@@ -156,6 +156,34 @@ namespace UI {
 }
 
 
+void printSystemBanner() {
+  cout << "\n";
+
+  cout << "  ";
+  cout << "\033[1;96m";
+  cout << "ARCHAEOLOGICAL";
+  cout << "\033[0m\n";
+
+  cout << "  ";
+  cout << "\033[1;93m\033[1m";
+  cout << "MANAGEMENT SYSTEM";
+  cout << "\033[0m\n\n";
+
+  cout << "\033[1;96m";
+  cout << "  ==================================================\n";
+  cout << "\033[0m";
+
+  cout << "\033[1;97m\033[1m";
+  cout << "       DIG  |  DOCUMENT  |  DISCOVER\n";
+  cout << "\033[0m";
+
+  cout << "\033[1;96m";
+  cout << "  ==================================================\n";
+  cout << "\033[0m\n";
+}
+
+
+
 int interactiveMenu(string menuTitle, vector<string> options) {
   int selected = 0;
 
@@ -1166,6 +1194,7 @@ void adminMenu() {
 }
 
 
+
 void login() {
   int choice;
 
@@ -1174,13 +1203,17 @@ void login() {
 
   do {
     cout << "\n";
-    UI::title("============================================");
-    UI::title("       ARCHAEOLOGICAL MANAGEMENT SYSTEM");
-    UI::title("============================================");
-    cout << "\n";
 
-    printDynamicSection("MAIN MENU",
-                        {"[1] User", "[2] Admin", "[3] Exit"});
+    printSystemBanner();
+
+    printDynamicSection(
+        "MAIN MENU",
+        {
+            "[1] USER ACCESS",
+            "[2] ADMIN ACCESS",
+            "[3] EXIT SYSTEM"
+        }
+    );
 
     UI::highlight("Enter your choice: ");
     choice = readValidatedInteger("");
@@ -1213,6 +1246,7 @@ void login() {
 
   } while (choice != 3);
 }
+
 
 
 void trackingReportsMenu() {
