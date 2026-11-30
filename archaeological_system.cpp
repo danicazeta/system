@@ -68,24 +68,27 @@ string repeatUtf8(const string& character, int count) {
     return result;
 }
 
+
 vector<string> getBigLetter(char letter) {
     switch (letter) {
-        case 'A': return {"###", "# #", "###", "# #", "# #"};
-        case 'R': return {"## ", "# #", "## ", "# #", "# #"};
-        case 'C': return {"###", "#  ", "#  ", "#  ", "###"};
-        case 'H': return {"# #", "# #", "###", "# #", "# #"};
-        case 'E': return {"###", "#  ", "## ", "#  ", "###"};
-        case 'O': return {"###", "# #", "# #", "# #", "###"};
-        case 'L': return {"#  ", "#  ", "#  ", "#  ", "###"};
-        case 'G': return {"###", "#  ", "# #", "# #", "###"};
-        case 'I': return {"###", " # ", " # ", " # ", "###"};
-        case 'S': return {"###", "#  ", "###", "  #", "###"};
-        case 'Y': return {"# #", "# #", " # ", " # ", " # "};
-        case 'T': return {"###", " # ", " # ", " # ", " # "};
-        case 'M': return {"# #", "###", "###", "# #", "# #"};
+        case 'A': return {"███", "█ █", "███", "█ █", "█ █"};
+        case 'R': return {"██ ", "█ █", "██ ", "█ █", "█ █"};
+        case 'C': return {"███", "█  ", "█  ", "█  ", "███"};
+        case 'H': return {"█ █", "█ █", "███", "█ █", "█ █"};
+        case 'E': return {"███", "█  ", "██ ", "█  ", "███"};
+        case 'O': return {"███", "█ █", "█ █", "█ █", "███"};
+        case 'L': return {"█  ", "█  ", "█  ", "█  ", "███"};
+        case 'G': return {"███", "█  ", "█ █", "█ █", "███"};
+        case 'I': return {"███", " █ ", " █ ", " █ ", "███"};
+        case 'S': return {"███", "█  ", "███", "  █", "███"};
+        case 'Y': return {"█ █", "█ █", " █ ", " █ ", " █ "};
+        case 'T': return {"███", " █ ", " █ ", " █ ", " █ "};
+        case 'M': return {"█ █", "███", "███", "█ █", "█ █"};
         default: return {"   ", "   ", "   ", "   ", "   "};
     }
 }
+
+
 
 string makeBigTextLine(string word, int row) {
     string result;
@@ -98,10 +101,15 @@ string makeBigTextLine(string word, int row) {
         }
     }
 
-    int padding = (64 - result.length()) / 2;
+    int visualWidth = (word.length() * 3) + word.length() - 1;
+    int leftPadding = (64 - visualWidth) / 2;
+    int rightPadding = 64 - visualWidth - leftPadding;
 
-    return string(padding, ' ') + result;
+    return string(leftPadding, ' ') +
+           result +
+           string(rightPadding, ' ');
 }
+
 
 
 
