@@ -101,7 +101,8 @@ void printDynamicSection(string title, vector<string> content) {
   }
 }
 
-// UNIFORM DYNAMIC HORIZONTAL BORDER
+
+ // UNIFORM DYNAMIC HORIZONTAL BORDER
 void printHorizontalBorder(const vector<string>& content) {
   size_t width = 40;
 
@@ -112,8 +113,51 @@ void printHorizontalBorder(const vector<string>& content) {
   cout << string(width, '=') << endl;
 }
 
+// ==========================================
+// SYSTEM COLOR UI
+// ==========================================
+
+namespace UI {
+  const string RESET = "\033[0m";
+  const string BOLD = "\033[1m";
+
+  const string RED = "\033[31m";
+  const string GREEN = "\033[32m";
+  const string YELLOW = "\033[33m";
+  const string BLUE = "\033[34m";
+  const string MAGENTA = "\033[35m";
+  const string CYAN = "\033[36m";
+  const string WHITE = "\033[37m";
+  const string GOLD = "\033[38;5;220m";
+
+  void success(string message) {
+    cout << GREEN << "[SUCCESS] " << message << RESET << endl;
+  }
+
+  void error(string message) {
+    cout << RED << "[ERROR] " << message << RESET << endl;
+  }
+
+  void warning(string message) {
+    cout << YELLOW << "[WARNING] " << message << RESET << endl;
+  }
+
+  void info(string message) {
+    cout << CYAN << "[INFO] " << message << RESET << endl;
+  }
+
+  void title(string message) {
+    cout << BOLD << GOLD << message << RESET << endl;
+  }
+
+  void highlight(string message) {
+    cout << CYAN << message << RESET;
+  }
+}
+
 // MAXIMUM NUMBER OF SITES
 const int MAX_SITES = 100;
+
 
 // STRUCTURE FOR EXCAVATION SITE
 struct ExcavationSite {
