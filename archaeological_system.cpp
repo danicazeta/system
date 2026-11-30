@@ -1096,6 +1096,7 @@ void adminMenu() {
   } while (choice != 4);
 }
 
+
 void login() {
   int choice;
 
@@ -1103,9 +1104,17 @@ void login() {
   string password;
 
   do {
-    printDynamicSection("ARCHAEOLOGICAL MANAGEMENT SYSTEM",
-                        {"LOGIN", "[1] User", "[2] Admin", "[3] Exit"});
-    choice = readValidatedInteger("Enter your choice: ");
+    cout << "\n";
+    UI::title("============================================");
+    UI::title("       ARCHAEOLOGICAL MANAGEMENT SYSTEM");
+    UI::title("============================================");
+    cout << "\n";
+
+    printDynamicSection("MAIN MENU",
+                        {"[1] User", "[2] Admin", "[3] Exit"});
+
+    UI::highlight("Enter your choice: ");
+    choice = readValidatedInteger("");
 
     if (choice == 1) {
 
@@ -1113,27 +1122,29 @@ void login() {
 
     } else if (choice == 2) {
 
-      cout << "\nEnter Username: ";
+      cout << "\n";
+      UI::highlight("Enter Username: ");
       cin >> username;
 
-      cout << "Enter Password: ";
+      UI::highlight("Enter Password: ");
       cin >> password;
 
       if (username == "admin" && password == "admin123") {
-        cout << "\nAdmin Login Successful!\n";
+        UI::success("Admin Login Successful!");
         adminMenu();
       } else {
-        cout << "\nInvalid username or password.\n";
+        UI::error("Invalid username or password.");
       }
 
     } else if (choice == 3) {
-      cout << "\nExiting Archaeological Management System...\n";
+      UI::warning("Exiting Archaeological Management System...");
     } else {
-      cout << "\nInvalid choice. Please try again.\n";
+      UI::error("Invalid choice. Please try again.");
     }
 
   } while (choice != 3);
 }
+
 
 void trackingReportsMenu() {
   int choice;
