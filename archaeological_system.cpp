@@ -1,3 +1,6 @@
+#ifdef _WIN32
+    system("chcp 65001 > nul");
+#endif
 #include <map>
 #include <cstdio>
 
@@ -111,7 +114,7 @@ string makeBigTextLine(string word, int row, int width = 120) {
     string result;
     int visualWidth = 0;
 
-    for (int i = 0; i < word.length(); i++) {
+    for (size_t i = 0; i < word.length(); i++) {
 
         if (word[i] == ' ') {
             result += "     ";
@@ -124,7 +127,7 @@ string makeBigTextLine(string word, int row, int width = 120) {
         result += letterPattern;
         visualWidth += countVisualColumns(letterPattern);
 
-        if (i < word.length() - 1 && word[i + 1] != ' ') {
+        if (i + 1 < word.length() && word[i + 1] != ' ') {
             result += " ";
             visualWidth++;
         }
@@ -177,7 +180,6 @@ namespace UI {
     }
 }
 
-
 // Calculates the visible length of text, ignoring ANSI color codes.
 int visibleTextLength(const string& text) {
     int length = 0;
@@ -215,10 +217,9 @@ string getSystemBanner() {
            << string(WIDTH, ' ')
            << "║" << UI::RESET << "\n";
 
-    // ARCHAEOLOGICAL MANAGEMENT
+    // ARCHAEOLOGICAL MANAGEMENT using the original solid block letters.
     for (int i = 0; i < 5; i++) {
         banner << UI::SANDSTONE << "  ║"
-               << UI::PARCHMENT
                << makeBigTextLine("ARCHAEOLOGICAL MANAGEMENT", i, WIDTH)
                << UI::SANDSTONE << "║"
                << UI::RESET << "\n";
@@ -328,7 +329,13 @@ void printDynamicSection(string title, vector<string> content) {
 // STANDARDIZED INFORMATION DISPLAY HELPERS
 // ==========================================
 
+string pendingRecordNotice;
+
 void printRecordCard(string title, vector<string> details) {
+    if (!pendingRecordNotice.empty()) {
+        details.insert(details.begin(), UI::MOSS_GREEN + pendingRecordNotice + UI::RESET);
+        pendingRecordNotice.clear();
+    }
     printDynamicSection(title, details);
 }
 
@@ -394,7 +401,7 @@ int interactiveMenu(string menuTitle, vector<string> options) {
     while (true) {
         vector<string> displayOptions;
 
-        for (int i = 0; i < options.size(); i++) {
+        for (int i = 0; i < static_cast<int>(options.size()); i++) {
             if (i == selected) {
                 displayOptions.push_back(
                     "\033[1;38;2;232;220;196;48;2;168;93;59m  > "
@@ -760,6 +767,8 @@ void viewTeamMembers();
 void searchTeamMember();
 void updateTeamMember();
 void deleteTeamMember();
+void saveTeamMembers();
+void loadTeamMembers();
 
 // SEARCH FUNCTIONS
 int findTeamMember(int id);
@@ -780,6 +789,8 @@ void deletePreservationRecord();
 int findPreservationRecord(int id);
 
 void displayPreservationRecord(int index);
+void savePreservationRecords();
+void loadPreservationRecords();
 
 // RESTORATION AND MUSEUM FUNCTIONS
 
@@ -804,6 +815,10 @@ int findArtifactTransfer(int id);
 // DISPLAY FUNCTIONS
 void displayFacility(int index);
 void displayArtifactTransfer(int index);
+void saveFacilities();
+void loadFacilities();
+void saveArtifactTransfers();
+void loadArtifactTransfers();
 
 // REPORTS AND RECORDS FUNCTIONS
 
@@ -1301,7 +1316,8 @@ bool loginUser() {
 
   int step = 0;
 
-  cout << "\n===== USER LOGIN =====\n";
+  cout << "\n";
+  UI::title("USER LOGIN");
   
 
   while (step < 2) {
@@ -1605,6 +1621,215 @@ void trackingReportsMenu() {
     } while (choice != 6);
 }
 
+// ========================================
+// PERSISTENCE FOR TEAM, PRESERVATION,
+// FACILITIES, AND ARTIFACT TRANSFERS
+// ========================================
+
+void saveTeamMembers() {
+    ofstream file("team_members.txt");
+
+    if (!file.is_open()) {
+        return;
+    }
+
+    for (const ExcavationTeam &member : excavationTeam) {
+        file << quoted(member.teamMemberID) << ' '
+             << quoted(member.memberName) << ' '
+             << quoted(member.contactInformation) << ' '
+             << quoted(member.assignedRole) << ' '
+             << quoted(member.siteID) << '\n';
+    }
+}
+
+void loadTeamMembers() {
+    ifstream file("team_members.txt");
+    if (!file.is_open()) {
+        return;
+    }
+
+    excavationTeam.clear();
+    nextTeamID = 1;
+    string line;
+
+    while (getline(file, line)) {
+        stringstream ss(line);
+        ExcavationTeam member{};
+
+        if (!(ss >> quoted(member.teamMemberID)
+                 >> quoted(member.memberName)
+                 >> quoted(member.contactInformation)
+                 >> quoted(member.assignedRole)
+                 >> quoted(member.siteID))) {
+            continue;
+        }
+
+        excavationTeam.push_back(member);
+
+        if (member.teamMemberID.size() > 2 &&
+            member.teamMemberID.substr(0, 2) == "TM") {
+            try {
+                int numericID = stoi(member.teamMemberID.substr(2));
+                if (numericID >= nextTeamID) {
+                    nextTeamID = numericID + 1;
+                }
+            } catch (...) {
+                // Keep the record, but ignore an ID that has no numeric suffix.
+            }
+        }
+    }
+}
+
+void savePreservationRecords() {
+    ofstream file("preservation_records.txt");
+
+    if (!file.is_open()) {
+        return;
+    }
+
+    for (int i = 0; i < preservationCount; ++i) {
+        const PreservationRecord &record = preservationRecords[i];
+        file << record.preservationID << ' '
+             << record.artifactID << ' '
+             << quoted(record.preservationActivity) << ' '
+             << quoted(record.preservationMethod) << ' '
+             << quoted(record.responsiblePerson) << ' '
+             << quoted(record.preservationDate) << ' '
+             << quoted(record.nextMonitoringDate) << ' '
+             << quoted(record.preservationStatus) << '\n';
+    }
+}
+
+void loadPreservationRecords() {
+    ifstream file("preservation_records.txt");
+    if (!file.is_open()) {
+        return;
+    }
+
+    preservationCount = 0;
+    nextPreservationID = 1;
+    string line;
+
+    while (getline(file, line) && preservationCount < MAX_PRESERVATION) {
+        stringstream ss(line);
+        PreservationRecord record{};
+
+        if (!(ss >> record.preservationID
+                 >> record.artifactID
+                 >> quoted(record.preservationActivity)
+                 >> quoted(record.preservationMethod)
+                 >> quoted(record.responsiblePerson)
+                 >> quoted(record.preservationDate)
+                 >> quoted(record.nextMonitoringDate)
+                 >> quoted(record.preservationStatus))) {
+            continue;
+        }
+
+        preservationRecords[preservationCount++] = record;
+        if (record.preservationID >= nextPreservationID) {
+            nextPreservationID = record.preservationID + 1;
+        }
+    }
+}
+
+void saveFacilities() {
+    ofstream file("facilities.txt");
+
+    if (!file.is_open()) {
+        return;
+    }
+
+    for (int i = 0; i < facilityCount; ++i) {
+        const HeritageFacility &facility = facilities[i];
+        file << facility.facilityID << ' '
+             << quoted(facility.facilityName) << ' '
+             << quoted(facility.facilityType) << ' '
+             << quoted(facility.location) << ' '
+             << quoted(facility.contactPerson) << ' '
+             << quoted(facility.contactNumber) << ' '
+             << quoted(facility.services) << '\n';
+    }
+}
+
+void loadFacilities() {
+    ifstream file("facilities.txt");
+    if (!file.is_open()) {
+        return;
+    }
+
+    facilityCount = 0;
+    nextFacilityID = 1;
+    string line;
+
+    while (getline(file, line) && facilityCount < MAX_FACILITIES) {
+        stringstream ss(line);
+        HeritageFacility facility{};
+
+        if (!(ss >> facility.facilityID
+                 >> quoted(facility.facilityName)
+                 >> quoted(facility.facilityType)
+                 >> quoted(facility.location)
+                 >> quoted(facility.contactPerson)
+                 >> quoted(facility.contactNumber)
+                 >> quoted(facility.services))) {
+            continue;
+        }
+
+        facilities[facilityCount++] = facility;
+        if (facility.facilityID >= nextFacilityID) {
+            nextFacilityID = facility.facilityID + 1;
+        }
+    }
+}
+
+void saveArtifactTransfers() {
+    ofstream file("artifact_transfers.txt");
+
+    if (!file.is_open()) {
+        return;
+    }
+
+    for (int i = 0; i < transferCount; ++i) {
+        const ArtifactTransfer &transfer = transfers[i];
+        file << transfer.transferID << ' '
+             << transfer.artifactID << ' '
+             << transfer.facilityID << ' '
+             << quoted(transfer.transferDate) << ' '
+             << quoted(transfer.transferPurpose) << ' '
+             << quoted(transfer.transferStatus) << '\n';
+    }
+}
+
+void loadArtifactTransfers() {
+    ifstream file("artifact_transfers.txt");
+    if (!file.is_open()) {
+        return;
+    }
+
+    transferCount = 0;
+    nextTransferID = 1;
+    string line;
+
+    while (getline(file, line) && transferCount < MAX_TRANSFERS) {
+        stringstream ss(line);
+        ArtifactTransfer transfer{};
+
+        if (!(ss >> transfer.transferID
+                 >> transfer.artifactID
+                 >> transfer.facilityID
+                 >> quoted(transfer.transferDate)
+                 >> quoted(transfer.transferPurpose)
+                 >> quoted(transfer.transferStatus))) {
+            continue;
+        }
+
+        transfers[transferCount++] = transfer;
+        if (transfer.transferID >= nextTransferID) {
+            nextTransferID = transfer.transferID + 1;
+        }
+    }
+}
+
 // MAIN FUNCTION
 
 int main() {
@@ -1614,7 +1839,11 @@ int main() {
   loadSites();
   loadArtifacts();
   loadClassifications();
-  loadAgeEstimates(); 
+  loadAgeEstimates();
+  loadTeamMembers();
+  loadPreservationRecords();
+  loadFacilities();
+  loadArtifactTransfers();
 
   login();
 
@@ -2319,27 +2548,49 @@ void viewSites() {
         return;
     }
 
-    printInfoCard(
-        "REGISTERED EXCAVATION SITES",
-        "Total registered sites: " + to_string(siteCount)
-    );
+    // Display every site in ONE screen. Calling displaySite() repeatedly
+    // cleared the previous screen each time, making earlier sites appear
+    // to be missing even though they were still stored in memory.
+    vector<string> siteDetails;
 
     for (int i = 0; i < siteCount; i++) {
-        displaySite(i);
+        if (i > 0) {
+            siteDetails.push_back("----------------------------------------");
+        }
+
+        siteDetails.push_back("SITE " + to_string(i + 1));
+        siteDetails.push_back("Site ID: " + sites[i].siteID);
+        siteDetails.push_back("Site Name: " + sites[i].siteName);
+        siteDetails.push_back("Location: " + sites[i].location);
+        siteDetails.push_back("Latitude: " + to_string(sites[i].latitude));
+        siteDetails.push_back("Longitude: " + to_string(sites[i].longitude));
+        siteDetails.push_back("Description: " + sites[i].description);
+        siteDetails.push_back("Status: " + sites[i].status);
     }
+
+    printDynamicSection(
+        "REGISTERED EXCAVATION SITES (" + to_string(siteCount) + ")",
+        siteDetails
+    );
 }
 // FIND SITE USING ID
 
 int findSite(string id) {
+    auto normalizeID = [](string value) {
+        value.erase(remove_if(value.begin(), value.end(),
+            [](unsigned char c) { return isspace(c); }), value.end());
+        transform(value.begin(), value.end(), value.begin(),
+            [](unsigned char c) { return static_cast<char>(tolower(c)); });
+        return value;
+    };
 
-  for (int i = 0; i < siteCount; i++) {
-
-    if (sites[i].siteID == id) {
-      return i;
+    const string targetID = normalizeID(id);
+    for (int i = 0; i < siteCount; i++) {
+        if (normalizeID(sites[i].siteID) == targetID) {
+            return i;
+        }
     }
-  }
-
-  return -1;
+    return -1;
 }
 
 // SEARCH EXCAVATION SITE
@@ -2349,8 +2600,8 @@ void searchSite() {
 
     string id;
 
-    cout << "Enter Site ID to Search: ";
-    getline(cin >> ws, id);
+    id = readBackText("Enter Site ID to Search:");
+    if (id == "0") return;
 
     int index = findSite(id);
 
@@ -2530,8 +2781,8 @@ void deleteSite() {
 
     string id;
 
-    cout << "Enter Site ID to Delete: ";
-    getline(cin >> ws, id);
+    id = readBackText("Enter Site ID to Delete:");
+    if (id == "0") return;
 
     int index = findSite(id);
 
@@ -2543,8 +2794,10 @@ void deleteSite() {
         return;
     }
 
+    const string canonicalSiteID = sites[index].siteID;
+
     for (int i = 0; i < artifactCount; i++) {
-        if (artifacts[i].siteID == id) {
+        if (artifacts[i].siteID == canonicalSiteID) {
             printErrorCard(
                 "SITE DELETION NOT ALLOWED",
                 "Artifacts are still assigned to this excavation site."
@@ -2553,14 +2806,36 @@ void deleteSite() {
         }
     }
 
-    for (int i = 0; i < excavationTeam.size(); i++) {
-        if (excavationTeam[i].siteID == id) {
+    for (size_t i = 0; i < excavationTeam.size(); i++) {
+        if (excavationTeam[i].siteID == canonicalSiteID) {
             printErrorCard(
                 "SITE DELETION NOT ALLOWED",
                 "Team members are still assigned to this excavation site."
             );
             return;
         }
+    }
+
+    printRecordCard(
+        "EXCAVATION SITE SELECTED FOR DELETION",
+        {
+            "Site ID: " + sites[index].siteID,
+            "Site Name: " + sites[index].siteName,
+            "Location: " + sites[index].location,
+            "Status: " + sites[index].status
+        }
+    );
+
+    char confirmation = readBackConfirmation(
+        "Are you sure you want to delete this excavation site? (Y/N): "
+    );
+
+    if (confirmation == 'B' || confirmation == 'N') {
+        printInfoCard(
+            "DELETION CANCELLED",
+            "The excavation site record was not deleted."
+        );
+        return;
     }
 
     for (int i = index; i < siteCount - 1; i++) {
@@ -2937,23 +3212,27 @@ void registerArtifact() {
 // VIEW ALL ARTIFACTS
 
 void viewArtifacts() {
-
     if (artifactCount == 0) {
-        printInfoCard(
-            "ARTIFACT RECORDS",
-            "No artifacts have been registered yet."
-        );
+        printInfoCard("ARTIFACT RECORDS", "No artifacts have been registered yet.");
         return;
     }
 
-    printInfoCard(
-        "REGISTERED ARTIFACTS",
-        "Total registered artifacts: " + to_string(artifactCount)
-    );
-
-    for (int i = 0; i < artifactCount; i++) {
-        displayArtifact(i);
+    vector<string> details;
+    for (int i = 0; i < artifactCount; ++i) {
+        if (i > 0) details.push_back("----------------------------------------");
+        int siteIndex = findSite(artifacts[i].siteID);
+        string siteName = siteIndex == -1 ? "Unknown or unavailable" : sites[siteIndex].siteName;
+        details.push_back("ARTIFACT " + to_string(i + 1));
+        details.push_back("Artifact ID: " + to_string(artifacts[i].artifactID));
+        details.push_back("Artifact Name: " + artifacts[i].artifactName);
+        details.push_back("Excavation Site ID: " + artifacts[i].siteID);
+        details.push_back("Excavation Site: " + siteName);
+        details.push_back("Discovery Date: " + artifacts[i].discoveryDate);
+        details.push_back("Discoverer: " + artifacts[i].discoverer);
+        details.push_back("Excavation Grid: " + artifacts[i].excavationGrid);
+        details.push_back("Description: " + artifacts[i].discoveryDescription);
     }
+    printDynamicSection("REGISTERED ARTIFACTS (" + to_string(artifactCount) + ")", details);
 }
 
 // DISPLAY ARTIFACT INFORMATION
@@ -3030,11 +3309,7 @@ void searchArtifact() {
         return;
     }
 
-    printSuccessCard(
-        "ARTIFACT FOUND",
-        "The requested artifact record has been successfully located."
-    );
-
+    pendingRecordNotice = "The artifact has been successfully found.";
     displayArtifact(index);
 }
 
@@ -3205,6 +3480,28 @@ void deleteArtifact() {
             printErrorCard(
                 "ARTIFACT NOT FOUND",
                 "No artifact matched the entered Artifact ID."
+            );
+            return;
+        }
+
+        bool hasRelatedRecords = false;
+        for (int i = 0; i < classificationCount; ++i) {
+            if (classifications[i].artifactID == id) hasRelatedRecords = true;
+        }
+        for (int i = 0; i < ageCount; ++i) {
+            if (ageRecords[i].isRegistered && ageRecords[i].artifactID == id)
+                hasRelatedRecords = true;
+        }
+        for (int i = 0; i < preservationCount; ++i) {
+            if (preservationRecords[i].artifactID == id) hasRelatedRecords = true;
+        }
+        for (int i = 0; i < transferCount; ++i) {
+            if (transfers[i].artifactID == id) hasRelatedRecords = true;
+        }
+        if (hasRelatedRecords) {
+            printErrorCard(
+                "ARTIFACT DELETION NOT ALLOWED",
+                "Related classification, age estimation, preservation, or transfer records exist. Remove or resolve those records first."
             );
             return;
         }
@@ -3380,8 +3677,8 @@ void classificationMenu() {
 
 string toLowerCase(string text) {
 
-  for (int i = 0; i < text.length(); i++) {
-    text[i] = tolower(text[i]);
+  for (size_t i = 0; i < text.length(); i++) {
+    text[i] = static_cast<char>(tolower(static_cast<unsigned char>(text[i])));
   }
 
   return text;
@@ -3656,23 +3953,25 @@ void classifyArtifact() {
 // VIEW ALL CLASSIFICATIONS
 
 void viewClassifications() {
-
     if (classificationCount == 0) {
-        printInfoCard(
-            "CLASSIFICATION RECORDS",
-            "No artifact classifications have been recorded yet."
-        );
+        printInfoCard("CLASSIFICATION RECORDS", "No artifact classifications have been recorded yet.");
         return;
     }
 
-    printInfoCard(
-        "ARTIFACT CLASSIFICATION RECORDS",
-        "Total classifications: " + to_string(classificationCount)
-    );
-
-    for (int i = 0; i < classificationCount; i++) {
-        displayClassification(i);
+    vector<string> details;
+    for (int i = 0; i < classificationCount; ++i) {
+        if (i > 0) details.push_back("----------------------------------------");
+        int artifactIndex = findArtifact(classifications[i].artifactID);
+        string artifactName = artifactIndex == -1 ? "Unknown or unavailable" : artifacts[artifactIndex].artifactName;
+        details.push_back("CLASSIFICATION " + to_string(i + 1));
+        details.push_back("Artifact ID: " + to_string(classifications[i].artifactID));
+        details.push_back("Artifact Name: " + artifactName);
+        details.push_back("Category: " + classifications[i].category);
+        details.push_back("Material: " + classifications[i].material);
+        details.push_back("Characteristics: " + classifications[i].characteristics);
+        details.push_back("Classification Notes: " + classifications[i].classificationNotes);
     }
+    printDynamicSection("ARTIFACT CLASSIFICATIONS (" + to_string(classificationCount) + ")", details);
 }
 
 // DISPLAY CLASSIFICATION INFORMATION
@@ -3747,11 +4046,7 @@ void searchClassification() {
         return;
     }
 
-    printSuccessCard(
-        "CLASSIFICATION FOUND",
-        "The requested classification record has been successfully located."
-    );
-
+    pendingRecordNotice = "The classification record has been successfully found.";
     displayClassification(index);
 }
 
@@ -4507,23 +4802,37 @@ void estimateArtifactAge() {
 // VIEW ALL AGE ESTIMATES
 
 void viewAgeEstimates() {
-
     if (ageCount == 0) {
-        printInfoCard(
-            "AGE ESTIMATION RECORDS",
-            "No age estimation records are available."
-        );
+        printInfoCard("AGE ESTIMATION RECORDS", "No age estimation records are available.");
         return;
     }
 
-    printInfoCard(
-        "ALL ARTIFACT AGE ESTIMATES",
-        "Total age estimation records: " + to_string(ageCount)
-    );
-
-    for (int i = 0; i < ageCount; i++) {
-        displayAgeEstimate(i);
+    vector<string> details;
+    for (int i = 0; i < ageCount; ++i) {
+        if (i > 0) details.push_back("----------------------------------------");
+        const AgeEstimation& record = ageRecords[i];
+        details.push_back("AGE ESTIMATION " + to_string(i + 1));
+        details.push_back("Artifact Record ID: " + record.recordID);
+        details.push_back(string("Estimation Type: ") + (record.isRegistered ? "Registered Artifact" : "Unregistered Artifact"));
+        details.push_back("Artifact Name: " + record.artifactName);
+        details.push_back("Artifact Description: " + record.artifactDescription);
+        for (int j = 0; j < record.periodCount; ++j) {
+            int periodIndex = record.periodEstimates[j].periodIndex - 1;
+            if (periodIndex < 0 || periodIndex >= 5) continue;
+            details.push_back("Historical Period: " + historicalPeriods[periodIndex].periodName);
+            if (historicalPeriods[periodIndex].startingYear == 0)
+                details.push_back("Reference Years: Before " + to_string(historicalPeriods[periodIndex].endingYear));
+            else
+                details.push_back("Reference Years: " + to_string(historicalPeriods[periodIndex].startingYear) + " - " + to_string(historicalPeriods[periodIndex].endingYear));
+            if (record.periodEstimates[j].maximumAge == 0)
+                details.push_back("Estimated Age: At least " + to_string(record.periodEstimates[j].minimumAge) + " years old");
+            else
+                details.push_back("Estimated Age: " + to_string(record.periodEstimates[j].minimumAge) + " - " + to_string(record.periodEstimates[j].maximumAge) + " years old");
+        }
+        details.push_back("Historical Reference or Evidence Basis: " + record.referenceBasis);
+        details.push_back("Additional Estimation Notes: " + record.estimationNotes);
     }
+    printDynamicSection("ARTIFACT AGE ESTIMATES (" + to_string(ageCount) + ")", details);
 }
 
 // SEARCH AGE ESTIMATE
@@ -4546,11 +4855,7 @@ void searchAgeEstimate() {
         return;
     }
 
-    printSuccessCard(
-        "AGE ESTIMATION RECORD FOUND",
-        "The requested age estimation record has been successfully located."
-    );
-
+    pendingRecordNotice = "The age estimation record has been successfully found.";
     displayAgeEstimate(index);
 }
 
@@ -4981,6 +5286,7 @@ void registerTeamMember() {
             nextTeamID++;
 
             excavationTeam.push_back(member);
+            saveTeamMembers();
 
             printSuccessCard(
                 "TEAM MEMBER REGISTERED",
@@ -5005,41 +5311,27 @@ void registerTeamMember() {
 
 
 void viewTeamMembers() {
-
     if (excavationTeam.empty()) {
-
-        printInfoCard(
-            "EXCAVATION TEAM RECORDS",
-            "No team members have been recorded yet."
-        );
-
+        printInfoCard("EXCAVATION TEAM RECORDS", "No team members have been recorded yet.");
         return;
     }
 
-    printInfoCard(
-        "EXCAVATION TEAM RECORDS",
-        "Total registered team members: " +
-        to_string(excavationTeam.size())
-    );
-
-    for (int i = 0; i < excavationTeam.size(); i++) {
-
-        printRecordCard(
-            "TEAM MEMBER DETAILS",
-            {
-                "Team Member ID: " + excavationTeam[i].teamMemberID,
-                "Member Name: " + excavationTeam[i].memberName,
-                "Contact Information: " + excavationTeam[i].contactInformation,
-                "Assigned Role: " + excavationTeam[i].assignedRole,
-                "Excavation Site ID: " + excavationTeam[i].siteID
-            }
-        );
+    vector<string> details;
+    for (size_t i = 0; i < excavationTeam.size(); ++i) {
+        if (i > 0) details.push_back("----------------------------------------");
+        details.push_back("TEAM MEMBER " + to_string(i + 1));
+        details.push_back("Team Member ID: " + excavationTeam[i].teamMemberID);
+        details.push_back("Member Name: " + excavationTeam[i].memberName);
+        details.push_back("Contact Information: " + excavationTeam[i].contactInformation);
+        details.push_back("Assigned Role: " + excavationTeam[i].assignedRole);
+        details.push_back("Excavation Site ID: " + excavationTeam[i].siteID);
     }
+    printDynamicSection("EXCAVATION TEAM MEMBERS (" + to_string(excavationTeam.size()) + ")", details);
 }
 
 int findExcavationTeamMember(string id) {
 
-  for (int i = 0; i < excavationTeam.size(); i++) {
+  for (size_t i = 0; i < excavationTeam.size(); i++) {
 
     if (excavationTeam[i].teamMemberID == id) {
       return i;
@@ -5069,11 +5361,7 @@ void searchTeamMember() {
         return;
     }
 
-    printSuccessCard(
-        "TEAM MEMBER FOUND",
-        "The requested team member record has been successfully located."
-    );
-
+    pendingRecordNotice = "The team member has been successfully found.";
     printRecordCard(
         "TEAM MEMBER DETAILS",
         {
@@ -5208,6 +5496,7 @@ void updateTeamMember() {
             }
 
             excavationTeam[index] = updatedMember;
+            saveTeamMembers();
 
             printSuccessCard(
                 "TEAM MEMBER UPDATED",
@@ -5283,6 +5572,7 @@ void deleteTeamMember() {
         }
 
         excavationTeam.erase(excavationTeam.begin() + index);
+        saveTeamMembers();
 
         printSuccessCard(
             "TEAM MEMBER DELETED",
@@ -5538,6 +5828,7 @@ void addPreservationRecord() {
 
             preservationCount++;
             nextPreservationID++;
+            savePreservationRecords();
 
             printSuccessCard(
                 "PRESERVATION RECORD ADDED",
@@ -5610,27 +5901,28 @@ void displayPreservationRecord(int index) {
 // VIEW ALL PRESERVATION RECORDS
 
 void viewPreservationRecords() {
-
     if (preservationCount == 0) {
-
-        printInfoCard(
-            "PRESERVATION RECORDS",
-            "No preservation records are currently available."
-        );
-
+        printInfoCard("PRESERVATION RECORDS", "No preservation records are currently available.");
         return;
     }
 
-    printInfoCard(
-        "ALL PRESERVATION RECORDS",
-        "Total preservation records: " +
-            to_string(preservationCount)
-    );
-
-    for (int i = 0; i < preservationCount; i++) {
-
-        displayPreservationRecord(i);
+    vector<string> details;
+    for (int i = 0; i < preservationCount; ++i) {
+        if (i > 0) details.push_back("----------------------------------------");
+        int artifactIndex = findArtifact(preservationRecords[i].artifactID);
+        string artifactName = artifactIndex == -1 ? "Unknown or unavailable" : artifacts[artifactIndex].artifactName;
+        details.push_back("PRESERVATION RECORD " + to_string(i + 1));
+        details.push_back("Preservation ID: " + to_string(preservationRecords[i].preservationID));
+        details.push_back("Artifact ID: " + to_string(preservationRecords[i].artifactID));
+        details.push_back("Artifact Name: " + artifactName);
+        details.push_back("Preservation Activity: " + preservationRecords[i].preservationActivity);
+        details.push_back("Preservation Method: " + preservationRecords[i].preservationMethod);
+        details.push_back("Responsible Person: " + preservationRecords[i].responsiblePerson);
+        details.push_back("Preservation Date: " + preservationRecords[i].preservationDate);
+        details.push_back("Next Monitoring Date: " + preservationRecords[i].nextMonitoringDate);
+        details.push_back("Preservation Status: " + preservationRecords[i].preservationStatus);
     }
+    printDynamicSection("PRESERVATION RECORDS (" + to_string(preservationCount) + ")", details);
 }
 
 // FIND PRESERVATION RECORD
@@ -5670,11 +5962,7 @@ void searchPreservationRecord() {
         return;
     }
 
-    printSuccessCard(
-        "PRESERVATION RECORD FOUND",
-        "The requested preservation record has been successfully located."
-    );
-
+    pendingRecordNotice = "The preservation record has been successfully found.";
     displayPreservationRecord(index);
 }
 
@@ -5834,6 +6122,7 @@ void updatePreservationRecord() {
             }
 
             preservationRecords[index] = updatedRecord;
+            savePreservationRecords();
 
             printSuccessCard(
                 "PRESERVATION RECORD UPDATED",
@@ -5917,6 +6206,7 @@ void deletePreservationRecord() {
         }
 
         preservationCount--;
+        savePreservationRecords();
 
         printSuccessCard(
             "PRESERVATION RECORD DELETED",
@@ -6138,6 +6428,7 @@ void registerFacility() {
 
             facilityCount++;
             nextFacilityID++;
+            saveFacilities();
 
             printSuccessCard(
                 "INSTITUTION REGISTERED",
@@ -6195,27 +6486,24 @@ void displayFacility(int index) {
 // VIEW ALL FACILITIES AND MUSEUMS
 
 void viewFacilities() {
-
     if (facilityCount == 0) {
-
-        printInfoCard(
-            "FACILITY AND MUSEUM RECORDS",
-            "No registered facilities or museums are currently available."
-        );
-
+        printInfoCard("FACILITY AND MUSEUM RECORDS", "No registered facilities or museums are currently available.");
         return;
     }
 
-    printInfoCard(
-        "REGISTERED FACILITIES AND MUSEUMS",
-        "Total registered institutions: " +
-            to_string(facilityCount)
-    );
-
-    for (int i = 0; i < facilityCount; i++) {
-
-        displayFacility(i);
+    vector<string> details;
+    for (int i = 0; i < facilityCount; ++i) {
+        if (i > 0) details.push_back("----------------------------------------");
+        details.push_back("FACILITY " + to_string(i + 1));
+        details.push_back("Facility ID: " + to_string(facilities[i].facilityID));
+        details.push_back("Institution Name: " + facilities[i].facilityName);
+        details.push_back("Institution Type: " + facilities[i].facilityType);
+        details.push_back("Location: " + facilities[i].location);
+        details.push_back("Contact Person: " + facilities[i].contactPerson);
+        details.push_back("Contact Number: " + facilities[i].contactNumber);
+        details.push_back("Services Offered: " + facilities[i].services);
     }
+    printDynamicSection("FACILITIES AND MUSEUMS (" + to_string(facilityCount) + ")", details);
 }
 
 // FIND FACILITY USING FACILITY ID
@@ -6255,11 +6543,7 @@ void searchFacility() {
         return;
     }
 
-    printSuccessCard(
-        "FACILITY RECORD FOUND",
-        "The requested facility or museum has been successfully located."
-    );
-
+    pendingRecordNotice = "The facility or museum has been successfully found.";
     displayFacility(index);
 }
 
@@ -6378,6 +6662,7 @@ void updateFacility() {
             }
 
             facilities[index] = updatedFacility;
+            saveFacilities();
 
             printSuccessCard(
                 "FACILITY INFORMATION UPDATED",
@@ -6479,6 +6764,7 @@ void deleteFacility() {
         }
 
         facilityCount--;
+        saveFacilities();
 
         printSuccessCard(
             "FACILITY RECORD DELETED",
@@ -6685,6 +6971,7 @@ void recordArtifactTransfer() {
 
             transferCount++;
             nextTransferID++;
+            saveArtifactTransfers();
 
             printSuccessCard(
                 "ARTIFACT TRANSFER RECORDED",
@@ -6765,27 +7052,31 @@ void displayArtifactTransfer(int index) {
 // VIEW ALL ARTIFACT TRANSFERS
 
 void viewArtifactTransfers() {
-
     if (transferCount == 0) {
-
-        printInfoCard(
-            "ARTIFACT TRANSFER RECORDS",
-            "No artifact transfer records are currently available."
-        );
-
+        printInfoCard("ARTIFACT TRANSFER RECORDS", "No artifact transfer records are currently available.");
         return;
     }
 
-    printInfoCard(
-        "ALL ARTIFACT TRANSFER RECORDS",
-        "Total recorded transfers: " +
-            to_string(transferCount)
-    );
-
-    for (int i = 0; i < transferCount; i++) {
-
-        displayArtifactTransfer(i);
+    vector<string> details;
+    for (int i = 0; i < transferCount; ++i) {
+        if (i > 0) details.push_back("----------------------------------------");
+        int artifactIndex = findArtifact(transfers[i].artifactID);
+        int facilityIndex = findFacility(transfers[i].facilityID);
+        string artifactName = artifactIndex == -1 ? "Unknown or unavailable" : artifacts[artifactIndex].artifactName;
+        string institutionName = facilityIndex == -1 ? "Unknown or unavailable" : facilities[facilityIndex].facilityName;
+        string institutionType = facilityIndex == -1 ? "Unknown or unavailable" : facilities[facilityIndex].facilityType;
+        details.push_back("TRANSFER " + to_string(i + 1));
+        details.push_back("Transfer ID: " + to_string(transfers[i].transferID));
+        details.push_back("Artifact ID: " + to_string(transfers[i].artifactID));
+        details.push_back("Artifact Name: " + artifactName);
+        details.push_back("Destination Facility ID: " + to_string(transfers[i].facilityID));
+        details.push_back("Destination Institution: " + institutionName);
+        details.push_back("Institution Type: " + institutionType);
+        details.push_back("Transfer Date: " + transfers[i].transferDate);
+        details.push_back("Transfer Purpose: " + transfers[i].transferPurpose);
+        details.push_back("Transfer Status: " + transfers[i].transferStatus);
     }
+    printDynamicSection("ARTIFACT TRANSFERS (" + to_string(transferCount) + ")", details);
 }
 
 // FIND ARTIFACT TRANSFER
@@ -6825,11 +7116,7 @@ void searchArtifactTransfer() {
         return;
     }
 
-    printSuccessCard(
-        "ARTIFACT TRANSFER FOUND",
-        "The requested transfer record has been successfully located."
-    );
-
+    pendingRecordNotice = "The artifact transfer record has been successfully found.";
     displayArtifactTransfer(index);
 }
 
@@ -6901,7 +7188,7 @@ void generateSystemSummary() {
             "Registered Excavation Sites: " + to_string(siteCount),
             "Registered Artifacts: " + to_string(artifactCount),
             "Age Estimation Records: " + to_string(ageCount),
-            "Excavation Team Members: " + to_string(teamCount),
+            "Excavation Team Members: " + to_string(excavationTeam.size()),
             "Preservation Records: " + to_string(preservationCount),
             "Registered Facilities and Museums: " + to_string(facilityCount),
             "Artifact Transfer Records: " + to_string(transferCount)
@@ -6912,107 +7199,50 @@ void generateSystemSummary() {
 // GENERATE EXCAVATION SITE REPORT
 
 void generateSiteReport() {
-
-    if (siteCount == 0) {
-
-        printInfoCard(
-            "EXCAVATION SITE REPORT",
-            "No excavation site records are currently available."
-        );
-
-        return;
-    }
-
-    printInfoCard(
-        "EXCAVATION SITE REPORT",
-        "Total Registered Sites: " + to_string(siteCount)
-    );
-
-    for (int i = 0; i < siteCount; i++) {
-
-        displaySite(i);
-    }
+    viewSites();
 }
 
 // GENERATE ARTIFACT INVENTORY REPORT
 
 void generateArtifactReport() {
-
-    if (artifactCount == 0) {
-
-        printInfoCard(
-            "ARTIFACT INVENTORY REPORT",
-            "No artifact records are currently available."
-        );
-
-        return;
-    }
-
-    printInfoCard(
-        "ARTIFACT INVENTORY REPORT",
-        "Total Registered Artifacts: " + to_string(artifactCount)
-    );
-
-    for (int i = 0; i < artifactCount; i++) {
-
-        displayArtifact(i);
-    }
+    viewArtifacts();
 }
 
 // GENERATE ACTIVITY REPORT
 
 void generateActivityReport() {
-
-    printInfoCard(
-        "ACTIVITY REPORT",
-        "Overview of preservation activities and artifact transfers."
-    );
-
-    // PRESERVATION ACTIVITIES
-
-    printInfoCard(
-        "PRESERVATION ACTIVITIES",
-        "Total Preservation Records: " +
-            to_string(preservationCount)
-    );
-
-    if (preservationCount > 0) {
-
-        for (int i = 0; i < preservationCount; i++) {
-
-            displayPreservationRecord(i);
-        }
-
-    } else {
-
-        printInfoCard(
-            "PRESERVATION ACTIVITIES",
-            "No preservation activities have been recorded."
-        );
+    vector<string> details;
+    details.push_back("PRESERVATION ACTIVITIES: " + to_string(preservationCount));
+    for (int i = 0; i < preservationCount; ++i) {
+        int artifactIndex = findArtifact(preservationRecords[i].artifactID);
+        string artifactName = artifactIndex == -1 ? "Unknown or unavailable" : artifacts[artifactIndex].artifactName;
+        details.push_back("----------------------------------------");
+        details.push_back("Preservation ID: " + to_string(preservationRecords[i].preservationID));
+        details.push_back("Artifact: " + artifactName + " (ID " + to_string(preservationRecords[i].artifactID) + ")");
+        details.push_back("Activity: " + preservationRecords[i].preservationActivity);
+        details.push_back("Method: " + preservationRecords[i].preservationMethod);
+        details.push_back("Responsible Person: " + preservationRecords[i].responsiblePerson);
+        details.push_back("Date: " + preservationRecords[i].preservationDate);
+        details.push_back("Status: " + preservationRecords[i].preservationStatus);
     }
-
-    // ARTIFACT TRANSFERS
-
-    printInfoCard(
-        "ARTIFACT TRANSFERS",
-        "Total Transfer Records: " +
-            to_string(transferCount)
-    );
-
-    if (transferCount > 0) {
-
-        for (int i = 0; i < transferCount; i++) {
-
-            displayArtifactTransfer(i);
-        }
-
-    } else {
-
-        printInfoCard(
-            "ARTIFACT TRANSFERS",
-            "No artifact transfers have been recorded."
-        );
+    details.push_back("========================================");
+    details.push_back("ARTIFACT TRANSFERS: " + to_string(transferCount));
+    for (int i = 0; i < transferCount; ++i) {
+        int artifactIndex = findArtifact(transfers[i].artifactID);
+        int facilityIndex = findFacility(transfers[i].facilityID);
+        string artifactName = artifactIndex == -1 ? "Unknown or unavailable" : artifacts[artifactIndex].artifactName;
+        string facilityName = facilityIndex == -1 ? "Unknown or unavailable" : facilities[facilityIndex].facilityName;
+        details.push_back("----------------------------------------");
+        details.push_back("Transfer ID: " + to_string(transfers[i].transferID));
+        details.push_back("Artifact: " + artifactName + " (ID " + to_string(transfers[i].artifactID) + ")");
+        details.push_back("Destination: " + facilityName + " (ID " + to_string(transfers[i].facilityID) + ")");
+        details.push_back("Transfer Date: " + transfers[i].transferDate);
+        details.push_back("Purpose: " + transfers[i].transferPurpose);
+        details.push_back("Status: " + transfers[i].transferStatus);
     }
+    if (preservationCount == 0 && transferCount == 0)
+        details.push_back("No preservation activities or artifact transfers have been recorded.");
+    printDynamicSection("ACTIVITY REPORT", details);
 }
 
 // =====================================
