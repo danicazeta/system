@@ -4096,376 +4096,467 @@ int findAgeEstimateByID(string id) {
 
 // DISPLAY ONE GROUPED AGE ESTIMATION RECORD
 // DISPLAY ONE GROUPED AGE ESTIMATION RECORD
+
 void displayAgeEstimate(int index) {
-  if (index < 0 || index >= ageCount) {
-    return;
-  }
 
-  AgeEstimation record = ageRecords[index];
-
-  vector<string> borderContent = {
-      "Artifact Record ID: " + record.recordID,
-      "Estimation Type: " +
-          string(record.isRegistered ? "Registered Artifact" :
-                                      "Unregistered Artifact"),
-      "Artifact Name: " + record.artifactName,
-      "Artifact Description: " + record.artifactDescription,
-      "Historical Reference or Evidence Basis: " + record.referenceBasis,
-      "Additional Estimation Notes: " + record.estimationNotes
-  };
-
-  for (int i = 0; i < record.periodCount; i++) {
-    int periodIndex = record.periodEstimates[i].periodIndex - 1;
-
-    borderContent.push_back(
-        historicalPeriods[periodIndex].periodName);
-  }
-
-  printHorizontalBorder(borderContent);
-
-  cout << "Artifact Record ID: " << record.recordID << endl;
-  cout << "Estimation Type: "
-       << (record.isRegistered ? "Registered Artifact" :
-                                 "Unregistered Artifact")
-       << endl;
-  cout << "Artifact Name: " << record.artifactName << endl;
-  cout << "Artifact Description: " << record.artifactDescription << endl;
-
-  cout << "\nMATCHING HISTORICAL PERIODS" << endl;
-
-  for (int i = 0; i < record.periodCount; i++) {
-    int periodIndex = record.periodEstimates[i].periodIndex - 1;
-
-    cout << "\n" << i + 1 << ". "
-         << historicalPeriods[periodIndex].periodName << endl;
-
-    cout << "   Reference Years: ";
-
-    if (historicalPeriods[periodIndex].startingYear == 0) {
-      cout << "Before " << historicalPeriods[periodIndex].endingYear;
-    } else {
-      cout << historicalPeriods[periodIndex].startingYear << " - "
-           << historicalPeriods[periodIndex].endingYear;
+    if (index < 0 || index >= ageCount) {
+        printErrorCard(
+            "INVALID AGE ESTIMATION RECORD",
+            "The requested age estimation record is invalid."
+        );
+        return;
     }
 
-    cout << endl;
-    cout << "   Estimated Age: ";
+    AgeEstimation record = ageRecords[index];
 
-    if (record.periodEstimates[i].maximumAge == 0) {
-      cout << "At least "
-           << record.periodEstimates[i].minimumAge
-           << " years old";
-    } else {
-      cout << record.periodEstimates[i].minimumAge << " - "
-           << record.periodEstimates[i].maximumAge
-           << " years old";
+    vector<string> details = {
+        "Artifact Record ID: " + record.recordID,
+        "Estimation Type: " +
+            string(record.isRegistered ? "Registered Artifact" :
+                                         "Unregistered Artifact"),
+        "Artifact Name: " + record.artifactName,
+        "Artifact Description: " + record.artifactDescription
+    };
+
+    for (int i = 0; i < record.periodCount; i++) {
+
+        int periodIndex = record.periodEstimates[i].periodIndex - 1;
+
+        if (periodIndex < 0 || periodIndex >= historicalPeriodCount) {
+            continue;
+        }
+
+        details.push_back(
+            "Historical Period: " +
+            historicalPeriods[periodIndex].periodName
+        );
+
+        if (historicalPeriods[periodIndex].startingYear == 0) {
+            details.push_back(
+                "Reference Years: Before " +
+                to_string(historicalPeriods[periodIndex].endingYear)
+            );
+        } else {
+            details.push_back(
+                "Reference Years: " +
+                to_string(historicalPeriods[periodIndex].startingYear) +
+                " - " +
+                to_string(historicalPeriods[periodIndex].endingYear)
+            );
+        }
+
+        if (record.periodEstimates[i].maximumAge == 0) {
+            details.push_back(
+                "Estimated Age: At least " +
+                to_string(record.periodEstimates[i].minimumAge) +
+                " years old"
+            );
+        } else {
+            details.push_back(
+                "Estimated Age: " +
+                to_string(record.periodEstimates[i].minimumAge) +
+                " - " +
+                to_string(record.periodEstimates[i].maximumAge) +
+                " years old"
+            );
+        }
     }
 
-    cout << endl;
-  }
+    details.push_back(
+        "Historical Reference or Evidence Basis: " +
+        record.referenceBasis
+    );
 
-  cout << "\nHistorical Reference or Evidence Basis: "
-       << record.referenceBasis << endl;
-  cout << "Additional Estimation Notes: "
-       << record.estimationNotes << endl;
+    details.push_back(
+        "Additional Estimation Notes: " +
+        record.estimationNotes
+    );
 
-  printHorizontalBorder(borderContent);
+    printRecordCard("ARTIFACT AGE ESTIMATION DETAILS", details);
 }
 
 // ESTIMATE ARTIFACT AGE
+
 void estimateArtifactAge() {
-  if (ageCount >= MAX_AGE_RECORDS) {
-    cout << "\nMaximum number of age estimation records reached!" << endl;
-    return;
-  }
 
-  int choice = 0;
-
-  cout << "\n===== ARTIFACT AGE ESTIMATION =====" << endl;
-  cout << "1. Registered Artifact" << endl;
-  cout << "2. Unregistered Artifact" << endl;
-  cout << "0. Back" << endl;
-
-  choice = readBackInteger("\nChoose estimation type:");
-
-  if (choice == 0) {
-    return;
-  }
-
-  if (choice != 1 && choice != 2) {
-    cout << "\nInvalid choice!" << endl;
-    return;
-  }
-
-  AgeEstimation newRecord{};
-  vector<int> matches;
-
-  // REGISTERED ARTIFACT
-  if (choice == 1) {
-    if (artifactCount == 0) {
-      cout << "\nNo registered artifacts available." << endl;
-      return;
-    }
-
-    viewArtifacts();
-
-    int id = readBackInteger("\nEnter Registered Artifact ID:");
-
-    if (id == 0) {
-      return;
-    }
-
-    int artifactIndex = findArtifact(id);
-
-    if (artifactIndex == -1) {
-      cout << "\nArtifact not found!" << endl;
-      return;
-    }
-
-    if (findAgeEstimateByArtifact(id) != -1) {
-      cout << "\nAn age estimation record already exists for this artifact."
-           << endl;
-      cout << "Use Update Age Estimate to modify it." << endl;
-      return;
-    }
-
-    newRecord.isRegistered = true;
-    newRecord.artifactID = id;
-    newRecord.recordID = formatAgeRecordID(true, id);
-    newRecord.artifactName = artifacts[artifactIndex].artifactName;
-    newRecord.artifactDescription =
-        artifacts[artifactIndex].discoveryDescription;
-
-    cout << "\n===== REGISTERED ARTIFACT DETAILS =====" << endl;
-    cout << "Artifact ID: " << newRecord.recordID << endl;
-    cout << "Artifact Name: " << newRecord.artifactName << endl;
-    cout << "Current Description: "
-         << newRecord.artifactDescription << endl;
-
-    while (!validateArtifactDescription(newRecord.artifactDescription,
-                                         matches)) {
-      cout << "\nPlease provide a valid artifact description." << endl;
-
-      newRecord.artifactDescription =
-          readBackText("\nEnter Valid Artifact Description:");
-
-      if (newRecord.artifactDescription == "0") {
+    if (ageCount >= MAX_AGE_RECORDS) {
+        printErrorCard(
+            "AGE ESTIMATION LIMIT REACHED",
+            "The maximum number of age estimation records has been reached."
+        );
         return;
-      }
     }
 
-    // UPDATE THE REGISTERED ARTIFACT DESCRIPTION
-    artifacts[artifactIndex].discoveryDescription =
-        newRecord.artifactDescription;
-    saveArtifacts();
-  }
+    int choice = 0;
 
-  // UNREGISTERED ARTIFACT
-  else {
-    newRecord.isRegistered = false;
-    newRecord.artifactID = 0;
+    printRecordCard(
+        "ARTIFACT AGE ESTIMATION",
+        {
+            "1. Registered Artifact",
+            "2. Unregistered Artifact",
+            "0. Back"
+        }
+    );
 
-    newRecord.artifactName =
-        readBackText("\nEnter Artifact Name:");
+    choice = readBackInteger("Choose estimation type:");
 
-    if (newRecord.artifactName == "0") {
-      return;
-    }
-
-    newRecord.artifactDescription =
-        readBackText("\nEnter Artifact Description:");
-
-    if (newRecord.artifactDescription == "0") {
-      return;
-    }
-
-    while (!validateArtifactDescription(newRecord.artifactDescription,
-                                         matches)) {
-      newRecord.artifactDescription =
-          readBackText("\nRe-enter a Valid Artifact Description:");
-
-      if (newRecord.artifactDescription == "0") {
+    if (choice == 0) {
         return;
-      }
     }
 
-    newRecord.recordID =
-        formatAgeRecordID(false, nextUnregisteredArtifactID);
-    nextUnregisteredArtifactID++;
-  }
+    if (choice != 1 && choice != 2) {
+        printErrorCard(
+            "INVALID SELECTION",
+            "Please select either 1 or 2."
+        );
+        return;
+    }
 
-  cout << "\nDescription accepted." << endl;
-  applyPeriodMatches(newRecord, matches);
+    AgeEstimation newRecord{};
+    vector<int> matches;
 
-  newRecord.referenceBasis =
-      readBackText("\nEnter Historical Reference or Evidence Basis:");
+    // REGISTERED ARTIFACT
+    if (choice == 1) {
 
-  if (newRecord.referenceBasis == "0") {
-    return;
-  }
+        if (artifactCount == 0) {
+            printErrorCard(
+                "NO REGISTERED ARTIFACTS",
+                "Register an artifact before estimating its age."
+            );
+            return;
+        }
 
-  newRecord.estimationNotes =
-      readBackText("\nEnter Additional Estimation Notes:");
+        viewArtifacts();
 
-  if (newRecord.estimationNotes == "0") {
-    return;
-  }
+        int id = readBackInteger("Enter Registered Artifact ID:");
 
-  ageRecords[ageCount] = newRecord;
-  ageCount++;
+        if (id == 0) {
+            return;
+        }
 
-  saveAgeEstimates();
+        int artifactIndex = findArtifact(id);
 
-  cout << "\n===== AGE ESTIMATION RESULT =====" << endl;
-  displayAgeEstimate(ageCount - 1);
-  cout << "\nAge estimation record successfully saved!" << endl;
+        if (artifactIndex == -1) {
+            printErrorCard(
+                "ARTIFACT NOT FOUND",
+                "No artifact matched the entered Artifact ID."
+            );
+            return;
+        }
+
+        if (findAgeEstimateByArtifact(id) != -1) {
+            printErrorCard(
+                "AGE ESTIMATION ALREADY EXISTS",
+                "This artifact already has an age estimation record. Use Update Age Estimate to modify it."
+            );
+            return;
+        }
+
+        newRecord.isRegistered = true;
+        newRecord.artifactID = id;
+        newRecord.recordID = formatAgeRecordID(true, id);
+        newRecord.artifactName = artifacts[artifactIndex].artifactName;
+        newRecord.artifactDescription =
+            artifacts[artifactIndex].discoveryDescription;
+
+        printInfoCard(
+            "REGISTERED ARTIFACT DETAILS",
+            {
+                "Artifact ID: " + newRecord.recordID,
+                "Artifact Name: " + newRecord.artifactName,
+                "Current Description: " + newRecord.artifactDescription
+            }
+        );
+
+        while (!validateArtifactDescription(
+            newRecord.artifactDescription, matches)) {
+
+            printErrorCard(
+                "INVALID ARTIFACT DESCRIPTION",
+                "Please provide a valid artifact description."
+            );
+
+            newRecord.artifactDescription =
+                readBackText("Enter Valid Artifact Description:");
+
+            if (newRecord.artifactDescription == "0") {
+                return;
+            }
+        }
+
+        // UPDATE THE REGISTERED ARTIFACT DESCRIPTION
+        artifacts[artifactIndex].discoveryDescription =
+            newRecord.artifactDescription;
+
+        saveArtifacts();
+    }
+
+    // UNREGISTERED ARTIFACT
+    else {
+
+        newRecord.isRegistered = false;
+        newRecord.artifactID = 0;
+
+        newRecord.artifactName =
+            readBackText("Enter Artifact Name:");
+
+        if (newRecord.artifactName == "0") {
+            return;
+        }
+
+        newRecord.artifactDescription =
+            readBackText("Enter Artifact Description:");
+
+        if (newRecord.artifactDescription == "0") {
+            return;
+        }
+
+        while (!validateArtifactDescription(
+            newRecord.artifactDescription, matches)) {
+
+            printErrorCard(
+                "INVALID ARTIFACT DESCRIPTION",
+                "Please provide a valid artifact description."
+            );
+
+            newRecord.artifactDescription =
+                readBackText("Re-enter a Valid Artifact Description:");
+
+            if (newRecord.artifactDescription == "0") {
+                return;
+            }
+        }
+
+        newRecord.recordID =
+            formatAgeRecordID(false, nextUnregisteredArtifactID);
+
+        nextUnregisteredArtifactID++;
+    }
+
+    printSuccessCard(
+        "DESCRIPTION ACCEPTED",
+        "The artifact description has been accepted for age estimation."
+    );
+
+    applyPeriodMatches(newRecord, matches);
+
+    newRecord.referenceBasis =
+        readBackText("Enter Historical Reference or Evidence Basis:");
+
+    if (newRecord.referenceBasis == "0") {
+        return;
+    }
+
+    newRecord.estimationNotes =
+        readBackText("Enter Additional Estimation Notes:");
+
+    if (newRecord.estimationNotes == "0") {
+        return;
+    }
+
+    ageRecords[ageCount] = newRecord;
+    ageCount++;
+
+    saveAgeEstimates();
+
+    printSuccessCard(
+        "AGE ESTIMATION SAVED",
+        "The age estimation record has been successfully saved."
+    );
+
+    displayAgeEstimate(ageCount - 1);
 }
 
 // VIEW ALL AGE ESTIMATES
+
 void viewAgeEstimates() {
-  if (ageCount == 0) {
-    cout << "\nNo age estimation records available." << endl;
-    return;
-  }
 
-  cout << "\n===== ALL ARTIFACT AGE ESTIMATES =====" << endl;
+    if (ageCount == 0) {
+        printInfoCard(
+            "AGE ESTIMATION RECORDS",
+            "No age estimation records are available."
+        );
+        return;
+    }
 
-  for (int i = 0; i < ageCount; i++) {
-    displayAgeEstimate(i);
-  }
+    printInfoCard(
+        "ALL ARTIFACT AGE ESTIMATES",
+        "Total age estimation records: " + to_string(ageCount)
+    );
+
+    for (int i = 0; i < ageCount; i++) {
+        displayAgeEstimate(i);
+    }
 }
 
 // SEARCH AGE ESTIMATE
+
 void searchAgeEstimate() {
- 
 
-  string id = readBackText("\nEnter Artifact Record ID to Search:");
+    string id = readBackText("Enter Artifact Record ID to Search:");
 
-  if (id == "0") {
-    return;
-  }
+    if (id == "0") {
+        return;
+    }
 
-  int index = findAgeEstimateByID(id);
+    int index = findAgeEstimateByID(id);
 
-  if (index == -1) {
-    cout << "\nAge estimation record not found!" << endl;
-    return;
-  }
+    if (index == -1) {
+        printErrorCard(
+            "AGE ESTIMATION NOT FOUND",
+            "No age estimation record matched the entered Artifact Record ID."
+        );
+        return;
+    }
 
-  cout << "\n===== AGE ESTIMATION RECORD FOUND =====" << endl;
-  displayAgeEstimate(index);
+    printSuccessCard(
+        "AGE ESTIMATION RECORD FOUND",
+        "The requested age estimation record has been successfully located."
+    );
+
+    displayAgeEstimate(index);
 }
+
 
 // UPDATE AGE ESTIMATION
+
 void updateAgeEstimate() {
- 
 
-  string id = readBackText("\nEnter Artifact Record ID to Update:");
+    string id = readBackText("Enter Artifact Record ID to Update:");
 
-  if (id == "0") {
-    return;
-  }
+    if (id == "0") {
+        return;
+    }
 
-  int index = findAgeEstimateByID(id);
+    int index = findAgeEstimateByID(id);
 
-  if (index == -1) {
-    cout << "\nAge estimation record not found!" << endl;
-    return;
-  }
+    if (index == -1) {
+        printErrorCard(
+            "AGE ESTIMATION NOT FOUND",
+            "No age estimation record matched the entered Artifact Record ID."
+        );
+        return;
+    }
 
-  AgeEstimation updatedRecord = ageRecords[index];
-  vector<int> matches;
+    AgeEstimation updatedRecord = ageRecords[index];
+    vector<int> matches;
 
-  cout << "\nCurrent Description: "
-       << updatedRecord.artifactDescription << endl;
+    printInfoCard(
+        "CURRENT ARTIFACT DESCRIPTION",
+        updatedRecord.artifactDescription
+    );
 
-  updatedRecord.artifactDescription =
-      readBackText("\nEnter Updated Artifact Description:");
-
-  if (updatedRecord.artifactDescription == "0") {
-    return;
-  }
-
-  while (!validateArtifactDescription(updatedRecord.artifactDescription,
-                                       matches)) {
     updatedRecord.artifactDescription =
-        readBackText("\nRe-enter a Valid Artifact Description:");
+        readBackText("Enter Updated Artifact Description:");
 
     if (updatedRecord.artifactDescription == "0") {
-      return;
+        return;
     }
-  }
 
-  applyPeriodMatches(updatedRecord, matches);
+    while (!validateArtifactDescription(
+        updatedRecord.artifactDescription, matches)) {
 
-  updatedRecord.referenceBasis =
-      readBackText("\nEnter Updated Historical Reference or Evidence Basis:");
+        printErrorCard(
+            "INVALID ARTIFACT DESCRIPTION",
+            "Please provide a valid artifact description."
+        );
 
-  if (updatedRecord.referenceBasis == "0") {
-    return;
-  }
+        updatedRecord.artifactDescription =
+            readBackText("Re-enter a Valid Artifact Description:");
 
-  updatedRecord.estimationNotes =
-      readBackText("\nEnter Updated Additional Estimation Notes:");
-
-  if (updatedRecord.estimationNotes == "0") {
-    return;
-  }
-
-  // UPDATE REGISTERED ARTIFACT DESCRIPTION AS WELL
-  if (updatedRecord.isRegistered) {
-    int artifactIndex = findArtifact(updatedRecord.artifactID);
-
-    if (artifactIndex != -1) {
-      artifacts[artifactIndex].discoveryDescription =
-          updatedRecord.artifactDescription;
-      saveArtifacts();
+        if (updatedRecord.artifactDescription == "0") {
+            return;
+        }
     }
-  }
 
-  ageRecords[index] = updatedRecord;
-  saveAgeEstimates();
+    applyPeriodMatches(updatedRecord, matches);
 
-  cout << "\nAge estimation record successfully updated!" << endl;
-  displayAgeEstimate(index);
+    updatedRecord.referenceBasis =
+        readBackText("Enter Updated Historical Reference or Evidence Basis:");
+
+    if (updatedRecord.referenceBasis == "0") {
+        return;
+    }
+
+    updatedRecord.estimationNotes =
+        readBackText("Enter Updated Additional Estimation Notes:");
+
+    if (updatedRecord.estimationNotes == "0") {
+        return;
+    }
+
+    // UPDATE REGISTERED ARTIFACT DESCRIPTION AS WELL
+    if (updatedRecord.isRegistered) {
+
+        int artifactIndex = findArtifact(updatedRecord.artifactID);
+
+        if (artifactIndex != -1) {
+            artifacts[artifactIndex].discoveryDescription =
+                updatedRecord.artifactDescription;
+
+            saveArtifacts();
+        }
+    }
+
+    ageRecords[index] = updatedRecord;
+    saveAgeEstimates();
+
+    printSuccessCard(
+        "AGE ESTIMATION UPDATED",
+        "The age estimation record has been successfully updated."
+    );
+
+    displayAgeEstimate(index);
 }
+
 
 // DELETE AGE ESTIMATION RECORD
+
 void deleteAgeEstimate() {
- 
 
-  string id = readBackText("\nEnter Artifact Record ID to Delete:");
+    string id = readBackText("Enter Artifact Record ID to Delete:");
 
-  if (id == "0") {
-    return;
-  }
+    if (id == "0") {
+        return;
+    }
 
-  int index = findAgeEstimateByID(id);
+    int index = findAgeEstimateByID(id);
 
-  if (index == -1) {
-    cout << "\nAge estimation record not found!" << endl;
-    return;
-  }
+    if (index == -1) {
+        printErrorCard(
+            "AGE ESTIMATION NOT FOUND",
+            "No age estimation record matched the entered Artifact Record ID."
+        );
+        return;
+    }
 
-  displayAgeEstimate(index);
+    displayAgeEstimate(index);
 
-  char confirmation = readBackConfirmation(
-      "\nAre you sure you want to delete this entire age estimation record? (Y/N): ");
+    char confirmation = readBackConfirmation(
+        "Are you sure you want to delete this entire age estimation record? (Y/N): "
+    );
 
-  if (confirmation == 'B' || confirmation == 'N') {
-    cout << "\nDeletion cancelled." << endl;
-    return;
-  }
+    if (confirmation == 'B' || confirmation == 'N') {
+        printInfoCard(
+            "DELETION CANCELLED",
+            "The age estimation record was not deleted."
+        );
+        return;
+    }
 
-  for (int i = index; i < ageCount - 1; i++) {
-    ageRecords[i] = ageRecords[i + 1];
-  }
+    for (int i = index; i < ageCount - 1; i++) {
+        ageRecords[i] = ageRecords[i + 1];
+    }
 
-  ageCount--;
-  saveAgeEstimates();
+    ageCount--;
+    saveAgeEstimates();
 
-  cout << "\nAge estimation record successfully deleted!" << endl;
+    printSuccessCard(
+        "AGE ESTIMATION DELETED",
+        "The age estimation record has been successfully deleted."
+    );
 }
+
 
 // SAVE AGE ESTIMATION RECORDS
 void saveAgeEstimates() {
