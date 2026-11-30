@@ -772,11 +772,12 @@ void loadArtifacts();
 void saveClassifications();
 void loadClassifications();
 
+string colorBackInstruction(string prompt);
 string readValidatedName(string prompt) {
   string input;
 
   while (true) {
-    cout << prompt << " (0 = Back): ";
+ cout << colorBackInstruction(prompt + " (0 = Back): ");
     getline(cin >> ws, input);
 
     if (input == "0") {
@@ -976,7 +977,7 @@ char readBackConfirmation(string prompt) {
   string input;
 
   while (true) {
-    cout << prompt << " ";
+  cout << colorBackInstruction(prompt) << " ";
     getline(cin >> ws, input);
 
     if (input == "0") {
@@ -1073,7 +1074,7 @@ void registerUser() {
         bool hasNumber = false;
         bool hasSpecial = false;
 
-        cout << "\nCreate Password (0 = Back): ";
+        cout << "\n" << colorBackInstruction("Create Password (0 = Back): ");
         getline(cin, password);
 
         if (password == "0") {
@@ -1117,7 +1118,7 @@ void registerUser() {
 
     // CONFIRM PASSWORD
     else if (step == 3) {
-      cout << "\nConfirm Password (0 = Back): ";
+      cout << "\n" << colorBackInstruction("Confirm Password (0 = Back): ");
       getline(cin, confirmPassword);
 
       if (confirmPassword == "0") {
@@ -1178,7 +1179,7 @@ bool loginUser() {
     }
 
     else if (step == 1) {
-      cout << "Password (0 = Back): ";
+      cout << colorBackInstruction("Password (0 = Back): ");
       getline(cin, password);
 
       if (password == "0") {
@@ -1689,7 +1690,7 @@ string readEditableLine(string prompt) {
 
   // Fallback for non-interactive input.
   if (!interactive) {
-    cout << prompt;
+    cout << displayPrompt;
     getline(cin, input);
 
     if (input != "0") {
@@ -1712,7 +1713,7 @@ string readEditableLine(string prompt) {
 #endif
 
   auto redraw = [&]() {
-    cout << "\r\033[2K" << prompt << input;
+    cout << "\r\033[2K" << displayPrompt << input;
     size_t charactersAfterCursor = input.length() - cursor;
 
     if (charactersAfterCursor > 0) {
@@ -2545,7 +2546,7 @@ string readBackDate(string prompt, bool allowFuture = false) {
   }
 
   while (true) {
-    cout << prompt << " (0 = Back): ";
+    cout << colorBackInstruction(prompt + " (0 = Back): ");
     getline(cin, date);
 
     if (date == "0") {
