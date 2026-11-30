@@ -9,6 +9,7 @@
 #include <unistd.h>
 #endif
 
+#include <iomanip>
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -1994,6 +1995,7 @@ string readBackText(string prompt) {
     }
 
     if (input.length() > 200) {
+       rememberedInputs[cleanBackPrompt(prompt)] = "";
       cout << "Input too long! Maximum of 200 characters allowed. Please try "
               "again.\n";
       continue;
@@ -2135,37 +2137,26 @@ double readBackDouble(string prompt, double minimum, double maximum) {
 // GENERATE UNIQUE 8-CHARACTER EXCAVATION SITE ID
 
 string generateSiteID() {
-
-  const string characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-
-  random_device rd;
-  mt19937 generator(rd());
-
-  uniform_int_distribution<int> distribution(
-      0, static_cast<int>(characters.length()) - 1);
-
-  string newID;
-  bool exists;
-
-  do {
-    newID.clear();
-
-    for (int i = 0; i < 8; i++) {
-      newID += characters[distribution(generator)];
-    }
-
-    exists = false;
+    int nextID = 1;
 
     for (int i = 0; i < siteCount; i++) {
-      if (sites[i].siteID == newID) {
-        exists = true;
-        break;
-      }
+        if (sites[i].siteID.rfind("EXC", 0) == 0) {
+            try {
+                int existingID = stoi(sites[i].siteID.substr(3));
+
+                if (existingID >= nextID) {
+                    nextID = existingID + 1;
+                }
+            } catch (...) {
+                continue;
+            }
+        }
     }
 
-  } while (exists);
+    stringstream ss;
+    ss << "EXC" << setw(3) << setfill('0') << nextID;
 
-  return newID;
+    return ss.str();
 }
 
 void registerSite() {
