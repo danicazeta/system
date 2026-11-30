@@ -59,6 +59,44 @@ TwoScreenBuffer *screenHistory = nullptr;
 // ==========================================
 
 
+
+
+
+
+string getSystemBanner() {
+    const string RESET = "\033[0m";
+    const string CYAN = "\033[1;38;2;45;220;235m";
+    const string YELLOW = "\033[1;38;2;255;210;55m";
+
+    const int WIDTH = 52;
+
+    ostringstream banner;
+
+    banner << "\n";
+
+    // Top border
+    banner << CYAN << "  ╔"
+           << string(WIDTH, '=')
+           << "╗" << RESET << "\n";
+
+    // Centered title
+    banner << CYAN << "  ║"
+           << string(15, ' ')
+           << "𝗔𝗥𝗖𝗛𝗔𝗘𝗢𝗟𝗢𝗚𝗜𝗖𝗔𝗟"
+           << " " << YELLOW << "𝗦𝗬𝗦𝗧𝗘𝗠"
+           << CYAN << string(16, ' ')
+           << "║" << RESET << "\n";
+
+    // Bottom border
+    banner << CYAN << "  ╚"
+           << string(WIDTH, '=')
+           << "╝" << RESET << "\n\n";
+
+    return banner.str();
+}
+
+
+
 void printDynamicSection(string title, vector<string> content) {
   ostringstream section;
 
@@ -93,11 +131,20 @@ void printDynamicSection(string title, vector<string> content) {
   // Print bottom border.
   section << string(width + 4, '=') << "\n";
 
+  // Add the system banner only to the main menu.
+  string screenContent;
+
+  if (title == "MAIN MENU") {
+    screenContent = getSystemBanner() + section.str();
+  } else {
+    screenContent = section.str();
+  }
+
   // Display the section using the two-screen history.
   if (screenHistory != nullptr) {
-    screenHistory->showScreen(section.str());
+    screenHistory->showScreen(screenContent);
   } else {
-    cout << section.str();
+    cout << screenContent;
   }
 }
 
