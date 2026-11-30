@@ -6356,205 +6356,299 @@ void deleteFacility() {
 
 void recordArtifactTransfer() {
 
-  if (artifactCount == 0) {
-    cout << "\nNo registered artifacts available." << endl;
-    return;
-  }
+    if (artifactCount == 0) {
 
-  if (facilityCount == 0) {
-    cout << "\nNo registered facilities or museums available." << endl;
-    cout << "Please register an institution first." << endl;
-    return;
-  }
+        printErrorCard(
+            "NO REGISTERED ARTIFACTS",
+            "Please register an artifact before recording a transfer."
+        );
 
-  if (transferCount >= MAX_TRANSFERS) {
-    cout << "\nMaximum number of transfer records reached!" << endl;
-    return;
-  }
-
-  ArtifactTransfer newTransfer{};
-
-  cout << "\n===== RECORD ARTIFACT TRANSFER =====" << endl;
- 
-
-  int step = 0;
-  int artifactIndex = -1;
-  int facilityIndex = -1;
-
-  while (step <= 4) {
-
-    if (step == 0) {
-
-      cout << "\n===== REGISTERED ARTIFACTS =====" << endl;
-      viewArtifacts();
-
-      newTransfer.artifactID = readBackInteger("\nEnter Artifact ID:");
-
-      if (newTransfer.artifactID == 0) {
         return;
-      }
-
-      artifactIndex = findArtifact(newTransfer.artifactID);
-
-      if (artifactIndex == -1) {
-        cout << "\nArtifact not found! Please enter a valid Artifact ID.\n";
-        continue;
-      }
-
-      step++;
     }
 
-    else if (step == 1) {
+    if (facilityCount == 0) {
 
-      cout << "\n===== REGISTERED FACILITIES AND MUSEUMS =====" << endl;
-      viewFacilities();
+        printErrorCard(
+            "NO REGISTERED FACILITIES",
+            "Please register a restoration facility or museum first."
+        );
 
-      newTransfer.facilityID =
-          readBackInteger("\nEnter Destination Facility ID:");
-
-      if (newTransfer.facilityID == 0) {
-        step--;
-        continue;
-      }
-
-      facilityIndex = findFacility(newTransfer.facilityID);
-
-      if (facilityIndex == -1) {
-        cout << "\nFacility not found! Please enter a valid Facility ID.\n";
-        continue;
-      }
-
-      step++;
+        return;
     }
 
-    else if (step == 2) {
+    if (transferCount >= MAX_TRANSFERS) {
 
-      newTransfer.transferDate = readBackDate("\nEnter Transfer Date:", true);
+        printErrorCard(
+            "TRANSFER RECORD LIMIT REACHED",
+            "The maximum number of transfer records has been reached."
+        );
 
-      if (newTransfer.transferDate == "0") {
-        step--;
-        continue;
-      }
-
-      step++;
+        return;
     }
 
-    else if (step == 3) {
+    ArtifactTransfer newTransfer{};
 
-      newTransfer.transferPurpose = readBackText("\nEnter Transfer Purpose:");
+    printDynamicSection(
+        "RECORD ARTIFACT TRANSFER",
+        {
+            "Enter the required transfer information.",
+            "Complete all fields to record the transfer."
+        }
+    );
 
-      if (newTransfer.transferPurpose == "0") {
-        step--;
-        continue;
-      }
+    int step = 0;
+    int artifactIndex = -1;
+    int facilityIndex = -1;
 
-      step++;
+    while (step <= 4) {
+
+        if (step == 0) {
+
+            printInfoCard(
+                "REGISTERED ARTIFACTS",
+                "Select the artifact to be transferred."
+            );
+
+            viewArtifacts();
+
+            newTransfer.artifactID =
+                readBackInteger("Enter Artifact ID:");
+
+            if (newTransfer.artifactID == 0) {
+                return;
+            }
+
+            artifactIndex = findArtifact(newTransfer.artifactID);
+
+            if (artifactIndex == -1) {
+
+                printErrorCard(
+                    "ARTIFACT NOT FOUND",
+                    "Please enter a valid registered Artifact ID."
+                );
+
+                continue;
+            }
+
+            printInfoCard(
+                "ARTIFACT SELECTED",
+                "Artifact Name: " +
+                    artifacts[artifactIndex].artifactName
+            );
+
+            step++;
+        }
+
+        else if (step == 1) {
+
+            printInfoCard(
+                "REGISTERED FACILITIES AND MUSEUMS",
+                "Select the destination institution."
+            );
+
+            viewFacilities();
+
+            newTransfer.facilityID =
+                readBackInteger("Enter Destination Facility ID:");
+
+            if (newTransfer.facilityID == 0) {
+                step--;
+                continue;
+            }
+
+            facilityIndex = findFacility(newTransfer.facilityID);
+
+            if (facilityIndex == -1) {
+
+                printErrorCard(
+                    "FACILITY NOT FOUND",
+                    "Please enter a valid destination Facility ID."
+                );
+
+                continue;
+            }
+
+            printInfoCard(
+                "DESTINATION SELECTED",
+                "Institution: " +
+                    facilities[facilityIndex].facilityName
+            );
+
+            step++;
+        }
+
+        else if (step == 2) {
+
+            newTransfer.transferDate =
+                readBackDate("Enter Transfer Date:", true);
+
+            if (newTransfer.transferDate == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 3) {
+
+            newTransfer.transferPurpose =
+                readBackText("Enter Transfer Purpose:");
+
+            if (newTransfer.transferPurpose == "0") {
+                step--;
+                continue;
+            }
+
+            step++;
+        }
+
+        else if (step == 4) {
+
+            printRecordCard(
+                "TRANSFER STATUS OPTIONS",
+                {
+                    "1. Scheduled",
+                    "2. In Transit",
+                    "3. Received"
+                }
+            );
+
+            int statusChoice =
+                readBackInteger("Select Transfer Status:");
+
+            if (statusChoice == 0) {
+                step--;
+                continue;
+            }
+
+            if (statusChoice < 1 || statusChoice > 3) {
+
+                printErrorCard(
+                    "INVALID TRANSFER STATUS",
+                    "Please select a status from 1 to 3."
+                );
+
+                continue;
+            }
+
+            if (statusChoice == 1) {
+                newTransfer.transferStatus = "Scheduled";
+            }
+            else if (statusChoice == 2) {
+                newTransfer.transferStatus = "In Transit";
+            }
+            else {
+                newTransfer.transferStatus = "Received";
+            }
+
+            newTransfer.transferID = nextTransferID;
+
+            transfers[transferCount] = newTransfer;
+
+            transferCount++;
+            nextTransferID++;
+
+            printSuccessCard(
+                "ARTIFACT TRANSFER RECORDED",
+                "The artifact transfer has been successfully recorded."
+            );
+
+            displayArtifactTransfer(transferCount - 1);
+
+            return;
+        }
     }
-
-    else if (step == 4) {
-
-      cout << "\n===== TRANSFER STATUS =====" << endl;
-      cout << "1. Scheduled" << endl;
-      cout << "2. In Transit" << endl;
-      cout << "3. Received" << endl;
-
-      int statusChoice = readBackInteger("\nSelect Transfer Status:");
-
-      if (statusChoice == 0) {
-        step--;
-        continue;
-      }
-
-      if (statusChoice < 1 || statusChoice > 3) {
-        cout << "\nInvalid status! Please select 1, 2, or 3.\n";
-        continue;
-      }
-
-      if (statusChoice == 1) {
-        newTransfer.transferStatus = "Scheduled";
-      } else if (statusChoice == 2) {
-        newTransfer.transferStatus = "In Transit";
-      } else {
-        newTransfer.transferStatus = "Received";
-      }
-
-      newTransfer.transferID = nextTransferID;
-
-      transfers[transferCount] = newTransfer;
-
-      transferCount++;
-      nextTransferID++;
-
-      cout << "\nArtifact transfer successfully recorded!" << endl;
-      cout << "Transfer ID: " << newTransfer.transferID << endl;
-      cout << "Artifact Name: " << artifacts[artifactIndex].artifactName
-           << endl;
-      cout << "Destination: " << facilities[facilityIndex].facilityName << endl;
-      cout << "Transfer Status: " << newTransfer.transferStatus << endl;
-
-      return;
-    }
-  }
 }
+
 
 // DISPLAY ARTIFACT TRANSFER
 
 void displayArtifactTransfer(int index) {
-  int artifactIndex = findArtifact(transfers[index].artifactID);
-  int facilityIndex = findFacility(transfers[index].facilityID);
 
-  printHorizontalBorder({
-      "Transfer ID: " + to_string(transfers[index].transferID),
-      "Artifact ID: " + to_string(transfers[index].artifactID),
-      "Destination Facility ID: " + to_string(transfers[index].facilityID),
-      "Destination Institution: " +
-          (facilityIndex != -1 ? facilities[facilityIndex].facilityName : ""),
-      "Transfer Date: " + transfers[index].transferDate,
-      "Transfer Purpose: " + transfers[index].transferPurpose,
-      "Transfer Status: " + transfers[index].transferStatus
-  });
+    if (index < 0 || index >= transferCount) {
 
-  cout << "Transfer ID: " << transfers[index].transferID << endl;
-  cout << "Artifact ID: " << transfers[index].artifactID << endl;
+        printErrorCard(
+            "INVALID TRANSFER RECORD",
+            "The requested artifact transfer record is invalid."
+        );
 
-  if (artifactIndex != -1) {
-    cout << "Artifact Name: " << artifacts[artifactIndex].artifactName << endl;
-  }
+        return;
+    }
 
-  cout << "Destination Facility ID: " << transfers[index].facilityID << endl;
+    int artifactIndex =
+        findArtifact(transfers[index].artifactID);
 
-  if (facilityIndex != -1) {
-    cout << "Destination Institution: "
-         << facilities[facilityIndex].facilityName << endl;
-    cout << "Institution Type: "
-         << facilities[facilityIndex].facilityType << endl;
-  }
+    int facilityIndex =
+        findFacility(transfers[index].facilityID);
 
-  cout << "Transfer Date: " << transfers[index].transferDate << endl;
-  cout << "Transfer Purpose: " << transfers[index].transferPurpose << endl;
-  cout << "Transfer Status: " << transfers[index].transferStatus << endl;
+    string artifactName = "Unknown or unavailable";
+    string institutionName = "Unknown or unavailable";
+    string institutionType = "Unknown or unavailable";
 
-  printHorizontalBorder({
-      "Transfer Purpose: " + transfers[index].transferPurpose
-  });
+    if (artifactIndex != -1) {
+        artifactName = artifacts[artifactIndex].artifactName;
+    }
+
+    if (facilityIndex != -1) {
+        institutionName = facilities[facilityIndex].facilityName;
+        institutionType = facilities[facilityIndex].facilityType;
+    }
+
+    printRecordCard(
+        "ARTIFACT TRANSFER DETAILS",
+        {
+            "Transfer ID: " +
+                to_string(transfers[index].transferID),
+
+            "Artifact ID: " +
+                to_string(transfers[index].artifactID),
+
+            "Artifact Name: " + artifactName,
+
+            "Destination Facility ID: " +
+                to_string(transfers[index].facilityID),
+
+            "Destination Institution: " + institutionName,
+
+            "Institution Type: " + institutionType,
+
+            "Transfer Date: " +
+                transfers[index].transferDate,
+
+            "Transfer Purpose: " +
+                transfers[index].transferPurpose,
+
+            "Transfer Status: " +
+                transfers[index].transferStatus
+        }
+    );
 }
 
 // VIEW ALL ARTIFACT TRANSFERS
 
 void viewArtifactTransfers() {
 
-  if (transferCount == 0) {
+    if (transferCount == 0) {
 
-    cout << "\nNo artifact transfer records available." << endl;
-    return;
-  }
+        printInfoCard(
+            "ARTIFACT TRANSFER RECORDS",
+            "No artifact transfer records are currently available."
+        );
 
-  cout << "\n===== ARTIFACT TRANSFER RECORDS =====" << endl;
+        return;
+    }
 
-  for (int i = 0; i < transferCount; i++) {
+    printInfoCard(
+        "ALL ARTIFACT TRANSFER RECORDS",
+        "Total recorded transfers: " +
+            to_string(transferCount)
+    );
 
-    displayArtifactTransfer(i);
-  }
+    for (int i = 0; i < transferCount; i++) {
+
+        displayArtifactTransfer(i);
+    }
 }
 
 // FIND ARTIFACT TRANSFER
@@ -6576,24 +6670,30 @@ int findArtifactTransfer(int id) {
 
 void searchArtifactTransfer() {
 
- 
+    int id = readBackInteger("Enter Transfer ID to Search:");
 
-  int id = readBackInteger("\nEnter Transfer ID to Search:");
+    if (id == 0) {
+        return;
+    }
 
-  if (id == 0) {
-    return;
-  }
+    int index = findArtifactTransfer(id);
 
-  int index = findArtifactTransfer(id);
+    if (index == -1) {
 
-  if (index == -1) {
-    cout << "\nArtifact transfer record not found!" << endl;
-    return;
-  }
+        printErrorCard(
+            "ARTIFACT TRANSFER NOT FOUND",
+            "No transfer record matched the entered Transfer ID."
+        );
 
-  cout << "\n===== ARTIFACT TRANSFER FOUND =====" << endl;
+        return;
+    }
 
-  displayArtifactTransfer(index);
+    printSuccessCard(
+        "ARTIFACT TRANSFER FOUND",
+        "The requested transfer record has been successfully located."
+    );
+
+    displayArtifactTransfer(index);
 }
 
 // REPORTS AND RECORDS MENU
