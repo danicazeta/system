@@ -265,8 +265,7 @@ void printDynamicSection(string title, vector<string> content) {
     string horizontalBorder = repeatUtf8("─", width + 2);
 
     // Top border
-    section << "\n"
-            << UI::SANDSTONE << "  ┌"
+    section << UI::SANDSTONE << "  ┌"
             << horizontalBorder << "┐"
             << UI::RESET << "\n";
 
@@ -841,7 +840,9 @@ string readValidatedName(string prompt) {
   string input;
 
   while (true) {
- cout << colorBackInstruction(prompt + " (0 = Back): ");
+ cout << UI::PARCHMENT
+     << colorBackInstruction(prompt + " (0 = Back): ")
+     << UI::RESET;
     getline(cin >> ws, input);
 
     if (input == "0") {
@@ -901,7 +902,9 @@ string readValidatedUsername(string prompt) {
   string input;
 
   while (true) {
-    cout << prompt << " (0 = Back): ";
+    cout << UI::PARCHMENT
+     << colorBackInstruction(prompt + " (0 = Back): ")
+     << UI::RESET;
     getline(cin >> ws, input);
 
     if (input == "0") {
@@ -980,8 +983,7 @@ int readValidatedInteger(string prompt) {
     string input;
 
     while (true) {
-        cout << "\n"
-             << UI::PARCHMENT
+        cout << UI::PARCHMENT
              << prompt
              << UI::RESET
              << " ";
@@ -1634,7 +1636,7 @@ void excavationSiteMenu() {
          "3. Search Excavation Site", "4. Update Site Information",
          "5. Delete Site Record", "6. Return to Main Menu"});
 
-    choice = readValidatedInteger("\nEnter your choice: ");
+    choice = readValidatedInteger("Enter your choice: ");
 
     switch (choice) {
 
@@ -1768,15 +1770,22 @@ string cleanBackPrompt(string prompt) {
 }
 
 string colorBackInstruction(string prompt) {
-    const string instruction = "(0 = Back)";
-    size_t position = prompt.find(instruction);
+    const string instruction = "(0 = Back";
+    size_t start = prompt.find(instruction);
 
-    if (position != string::npos) {
-        prompt.replace(
-            position,
-            instruction.length(),
-            UI::BACK_RED + instruction + UI::RESET
-        );
+    if (start != string::npos) {
+        size_t end = prompt.find(')', start);
+
+        if (end != string::npos) {
+            size_t length = end - start + 1;
+            string fullInstruction = prompt.substr(start, length);
+
+            prompt.replace(
+                start,
+                length,
+                UI::BACK_RED + fullInstruction + UI::RESET
+            );
+        }
     }
 
     return prompt;
@@ -2348,7 +2357,7 @@ void searchSite() {
 
     string id;
 
-    cout << "\nEnter Site ID to Search: ";
+    cout << "Enter Site ID to Search: ";
     getline(cin >> ws, id);
 
     int index = findSite(id);
@@ -2398,7 +2407,7 @@ void updateSite() {
 
     if (step == 0) {
 
-      id = readBackText("\nEnter Site ID to Update:");
+      id = readBackText("Enter Site ID to Update:");
 
       if (id == "0") {
         cout << "\nReturning to site menu...\n";
@@ -2529,7 +2538,7 @@ void deleteSite() {
 
     string id;
 
-    cout << "\nEnter Site ID to Delete: ";
+    cout << "Enter Site ID to Delete: ";
     getline(cin >> ws, id);
 
     int index = findSite(id);
@@ -2665,7 +2674,7 @@ void artifactMenu() {
                          "5. Delete Artifact Record",
                          "6. Return to Main Menu"});
 
-    choice = readValidatedInteger("\nEnter your choice: ");
+    choice = readValidatedInteger("Enter your choice: ");
 
     switch (choice) {
 
@@ -3009,7 +3018,7 @@ int findArtifact(int id) {
 
 void searchArtifact() {
 
-    int id = readBackInteger("\nEnter Artifact ID to Search:");
+    int id = readBackInteger("Enter Artifact ID to Search:");
 
     if (id == 0) {
         printInfoCard(
@@ -3042,7 +3051,7 @@ void searchArtifact() {
 
 void updateArtifact() {
 
-    int id = readBackInteger("\nEnter Artifact ID to Update:");
+    int id = readBackInteger("Enter Artifact ID to Update:");
 
     if (id == 0) {
         printInfoCard(
@@ -3188,7 +3197,7 @@ void deleteArtifact() {
 
     while (true) {
 
-        int id = readBackInteger("\nEnter Artifact ID to Delete:");
+        int id = readBackInteger("Enter Artifact ID to Delete:");
 
         if (id == 0) {
             printInfoCard(
@@ -3340,7 +3349,7 @@ void classificationMenu() {
                          "3. Search Classification", "4. Update Classification",
                          "5. Delete Classification", "6. Return to Main Menu"});
 
-    choice = readValidatedInteger("\nEnter your choice: ");
+    choice = readValidatedInteger("Enter your choice: ");
 
     switch (choice) {
 
@@ -4034,7 +4043,7 @@ void ageEstimationMenu() {
          "5. Delete Age Estimate",
          "6. Return to Main Menu"});
 
-    choice = readValidatedInteger("\nEnter your choice: ");
+    choice = readValidatedInteger("Enter your choice: ");
 
     switch (choice) {
     case 1:
@@ -4849,7 +4858,7 @@ void ExcavationTeamManagement() {
             }
         );
 
-        choice = readValidatedInteger("\nEnter your choice: ");
+        choice = readValidatedInteger("Enter your choice: ");
 
         switch (choice) {
 
@@ -5312,7 +5321,7 @@ void preservationMenu() {
             }
         );
 
-        choice = readValidatedInteger("\nEnter your choice: ");
+        choice = readValidatedInteger("Enter your choice: ");
 
         switch (choice) {
 
@@ -5952,7 +5961,7 @@ void restorationMuseumMenu() {
             }
         );
 
-        choice = readValidatedInteger("\nEnter your choice: ");
+        choice = readValidatedInteger("Enter your choice: ");
 
         switch (choice) {
 
@@ -6853,7 +6862,7 @@ void reportsMenu() {
             }
         );
 
-        choice = readValidatedInteger("\nEnter your choice: ");
+        choice = readValidatedInteger("Enter your choice: ");
 
         switch (choice) {
 
