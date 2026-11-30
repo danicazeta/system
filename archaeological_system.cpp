@@ -155,6 +155,75 @@ namespace UI {
   }
 }
 
+
+int interactiveMenu(string menuTitle, vector<string> options) {
+  int selected = 0;
+
+  while (true) {
+    vector<string> displayOptions;
+
+    for (int i = 0; i < options.size(); i++) {
+      if (i == selected) {
+        displayOptions.push_back(
+            "\033[1;97;44m  > " + options[i] + "  \033[0m");
+      } else {
+        displayOptions.push_back(
+            "\033[1;36m    " + options[i] + "\033[0m");
+      }
+    }
+
+    displayOptions.push_back("");
+    displayOptions.push_back(
+        "\033[1;33m  UP/DOWN: Navigate | ENTER: Select\033[0m");
+
+    printDynamicSection(menuTitle, displayOptions);
+
+    int key;
+
+#ifdef _WIN32
+    key = _getch();
+
+    if (key == 0 || key == 224) {
+      key = _getch();
+
+      if (key == 72) {
+        selected = (selected - 1 + options.size()) % options.size();
+      } else if (key == 80) {
+        selected = (selected + 1) % options.size();
+      }
+    } else if (key == 13) {
+      return selected;
+    }
+#else
+    struct termios oldSettings, newSettings;
+
+    tcgetattr(STDIN_FILENO, &oldSettings);
+    newSettings = oldSettings;
+    newSettings.c_lflag &= ~(ICANON | ECHO);
+    tcsetattr(STDIN_FILENO, TCSANOW, &newSettings);
+
+    key = getchar();
+
+    if (key == 27) {
+      getchar();
+      key = getchar();
+
+      if (key == 'A') {
+        selected = (selected - 1 + options.size()) % options.size();
+      } else if (key == 'B') {
+        selected = (selected + 1) % options.size();
+      }
+    } else if (key == '\n' || key == '\r') {
+      tcsetattr(STDIN_FILENO, TCSANOW, &oldSettings);
+      return selected;
+    }
+
+    tcsetattr(STDIN_FILENO, TCSANOW, &oldSettings);
+#endif
+  }
+}
+
+
 // MAXIMUM NUMBER OF SITES
 const int MAX_SITES = 100;
 
