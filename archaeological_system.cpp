@@ -1,8 +1,6 @@
-#ifdef _WIN32
-    system("chcp 65001 > nul");
-#endif
 #include <map>
 #include <cstdio>
+#include <cstdlib>
 
 #ifdef _WIN32
 #include <conio.h>
@@ -28,6 +26,70 @@
 
 using namespace std;
 
+// Keeps previously entered values available when navigating backward.
+map<string, string> rememberedInputs;
+
+// Tracks actual console output rows so Back navigation can return to the
+// previous accepted input even when validation notices or option lists were
+// printed between the two prompts.
+long long terminalOutputRow = 0;
+
+struct InputHistoryEntry {
+  string prompt;
+  long long row;
+};
+
+vector<InputHistoryEntry> acceptedInputHistory;
+InputHistoryEntry pendingInput = {"", -1};
+
+class LineTrackingBuffer : public streambuf {
+private:
+  streambuf* destination;
+
+  void countNewlines(const char* data, streamsize length) {
+    for (streamsize i = 0; i < length; ++i) {
+      if (data[i] == '\n') ++terminalOutputRow;
+    }
+  }
+
+protected:
+  int_type overflow(int_type character) override {
+    if (traits_type::eq_int_type(character, traits_type::eof())) {
+      return traits_type::not_eof(character);
+    }
+    char value = traits_type::to_char_type(character);
+    if (destination->sputc(value) == traits_type::eof()) {
+      return traits_type::eof();
+    }
+    countNewlines(&value, 1);
+    return character;
+  }
+
+  streamsize xsputn(const char* data, streamsize length) override {
+    streamsize written = destination->sputn(data, length);
+    countNewlines(data, written);
+    return written;
+  }
+
+  int sync() override { return destination->pubsync(); }
+
+public:
+  explicit LineTrackingBuffer(streambuf* output) : destination(output) {}
+};
+
+void clearRememberedInputs() {
+  rememberedInputs.clear();
+  acceptedInputHistory.clear();
+  pendingInput = {"", -1};
+}
+
+// Consistent display format for numeric record identifiers.
+string formatRecordID(const string& prefix, int value) {
+    string number = to_string(value);
+    while (number.length() < 3) number = "0" + number;
+    return prefix + number;
+}
+
 // ==========================================
 // TWO-SCREEN TERMINAL HISTORY
 // ==========================================
@@ -43,6 +105,7 @@ void showScreen(const string &currentScreen) {
 
   // Clear the terminal and its scrollback.
   cout << "\033[3J\033[2J\033[H";
+  terminalOutputRow = 0;
 
  // Display only the current screen.
 
@@ -494,7 +557,10 @@ struct Artifact {
 
 // STRUCTURE FOR ARTIFACT CLASSIFICATION
 struct ArtifactClassification {
+  string classificationID;
+  bool isRegistered;
   int artifactID;
+  string artifactName;
   string category;
   string material;
   string characteristics;
@@ -608,6 +674,8 @@ const int MAX_CLASSIFICATIONS = 500;
 // GLOBAL CLASSIFICATION ARRAY
 ArtifactClassification classifications[MAX_CLASSIFICATIONS];
 int classificationCount = 0;
+int nextClassificationID = 1;
+int nextUnregisteredClassificationID = 1;
 
 // TWO-DIMENSIONAL ARRAY FOR CLASSIFICATION CATEGORIES
 string classificationOptions[5][2] = {
@@ -634,6 +702,7 @@ int ageCount = 0;
 
 // NEXT UNREGISTERED ARTIFACT ID
 int nextUnregisteredArtifactID = 1;
+int nextRegisteredAgeID = 1;
 
 // CURRENT REFERENCE YEAR
 const int CURRENT_YEAR = 2026;
@@ -736,6 +805,9 @@ void updateClassification();
 void deleteClassification();
 
 int findClassification(int id);
+int findClassificationByID(const string& id);
+int findClassificationForArtifact(bool isRegistered, int artifactID,
+                                  const string& artifactName);
 void displayClassification(int index);
 
 string toLowerCase(string text);
@@ -852,14 +924,12 @@ void saveClassifications();
 void loadClassifications();
 
 string colorBackInstruction(string prompt);
+string readEditableLine(string prompt);
 string readValidatedName(string prompt) {
   string input;
 
   while (true) {
- cout << UI::PARCHMENT
-     << colorBackInstruction(prompt + " (0 = Back): ")
-     << UI::RESET;
-    getline(cin >> ws, input);
+    input = readEditableLine(prompt);
 
     if (input == "0") {
       return "0";
@@ -890,8 +960,11 @@ string readValidatedWords(string prompt) {
   string input;
 
   while (true) {
-    cout << prompt;
-    getline(cin >> ws, input);
+    input = readEditableLine(prompt);
+
+    if (input == "0") {
+      return "0";
+    }
 
     bool valid = !input.empty();
     bool hasLetter = false;
@@ -918,10 +991,7 @@ string readValidatedUsername(string prompt) {
   string input;
 
   while (true) {
-    cout << UI::PARCHMENT
-     << colorBackInstruction(prompt + " (0 = Back): ")
-     << UI::RESET;
-    getline(cin >> ws, input);
+    input = readEditableLine(prompt);
 
     if (input == "0") {
       return "0";
@@ -959,8 +1029,11 @@ string readValidatedDescription(string prompt) {
   string input;
 
   while (true) {
-    cout << prompt;
-    getline(cin >> ws, input);
+    input = readEditableLine(prompt);
+
+    if (input == "0") {
+      return "0";
+    }
 
     if (input.length() > 200) {
       cout << "Input too long! Maximum of 200 characters allowed. Please try "
@@ -995,7 +1068,7 @@ string readValidatedDescription(string prompt) {
   }
 }
 
-int readValidatedInteger(string prompt) {
+int readValidatedInteger(string prompt, int minimum, int maximum) {
     string input;
 
     while (true) {
@@ -1021,7 +1094,7 @@ int readValidatedInteger(string prompt) {
                 long long number = stoll(input, &position);
 
                 if (position == input.length() &&
-                    number <= numeric_limits<int>::max()) {
+                    number >= minimum && number <= maximum) {
                     return static_cast<int>(number);
                 }
             } catch (...) {
@@ -1029,7 +1102,8 @@ int readValidatedInteger(string prompt) {
             }
         }
 
-        cout << "\nInvalid input! Please enter whole numbers only.\n";
+        cout << "\nInvalid choice! Please enter a number from "
+             << minimum << " to " << maximum << ".\n";
     }
 }
 
@@ -1037,8 +1111,11 @@ string readValidatedDigits(string prompt) {
   string input;
 
   while (true) {
-    cout << prompt;
-    getline(cin >> ws, input);
+    input = readEditableLine(prompt);
+
+    if (input == "0") {
+      return "0";
+    }
 
     bool valid = (input.length() == 11);
 
@@ -1064,8 +1141,7 @@ char readBackConfirmation(string prompt) {
   string input;
 
   while (true) {
-  cout << colorBackInstruction(prompt) << " ";
-    getline(cin >> ws, input);
+    input = readEditableLine(prompt);
 
     if (input == "0") {
       return 'B';
@@ -1086,6 +1162,7 @@ char readBackConfirmation(string prompt) {
 
 
 void registerUser() {
+    clearRememberedInputs();
     string fullname, username, password, confirmPassword;
     string savedUsername, savedPassword, savedName;
     string line;
@@ -1224,9 +1301,7 @@ void registerUser() {
                 bool hasNumber = false;
                 bool hasSpecial = false;
 
-                cout << "\n"
-                     << colorBackInstruction("Create Password (0 = Back): ");
-                getline(cin, password);
+                password = readEditableLine("Create Password:");
 
                 if (password == "0") {
                     step--;
@@ -1269,9 +1344,7 @@ void registerUser() {
 
         // CONFIRM PASSWORD
         else if (step == 3) {
-            cout << "\n"
-                 << colorBackInstruction("Confirm Password (0 = Back): ");
-            getline(cin, confirmPassword);
+            confirmPassword = readEditableLine("Confirm Password:");
 
             if (confirmPassword == "0") {
                 step--;
@@ -1310,6 +1383,7 @@ void registerUser() {
 
 
 bool loginUser() {
+  clearRememberedInputs();
   string username, password;
   string savedName, savedUsername, savedPassword;
   string line;
@@ -1334,8 +1408,7 @@ bool loginUser() {
     }
 
     else if (step == 1) {
-      cout << colorBackInstruction("Password (0 = Back): ");
-      getline(cin, password);
+      password = readEditableLine("Password:");
 
       if (password == "0") {
         step--;
@@ -1390,7 +1463,7 @@ void userAccountMenu() {
     printDynamicSection("USER ACCOUNT",
                         {"[1] Log In", "[2] Create Account", "[3] Back"});
 
-    choice = readValidatedInteger("Enter choice: ");
+    choice = readValidatedInteger("Enter choice: ", 1, 3);
 
     if (choice == 1) {
       if (loginUser()) {
@@ -1419,7 +1492,7 @@ void userMenu() {
                          "[4] Artifact Age Estimation",
                          "[5] Excavation Team Management",
                          "[6] Preservation Management", "[7] Log Out"});
-    choice = readValidatedInteger("Enter your choice:");
+    choice = readValidatedInteger("Enter your choice:", 1, 7);
 
     switch (choice) {
     case 1:
@@ -1475,7 +1548,7 @@ void adminMenu() {
             }
         );
 
-        choice = readValidatedInteger("Enter your choice: ");
+        choice = readValidatedInteger("Enter your choice: ", 1, 4);
 
         switch (choice) {
 
@@ -1529,7 +1602,7 @@ void login() {
     );
 
     UI::highlight("Enter your choice: ");
-    choice = readValidatedInteger("");
+    choice = readValidatedInteger("", 1, 3);
 
     if (choice == 1) {
 
@@ -1580,7 +1653,7 @@ void trackingReportsMenu() {
             }
         );
 
-        choice = readValidatedInteger("Enter your choice: ");
+        choice = readValidatedInteger("Enter your choice: ", 1, 6);
 
         switch (choice) {
 
@@ -1666,10 +1739,11 @@ void loadTeamMembers() {
 
         excavationTeam.push_back(member);
 
-        if (member.teamMemberID.size() > 2 &&
-            member.teamMemberID.substr(0, 2) == "TM") {
+        if ((member.teamMemberID.rfind("TEM", 0) == 0) ||
+            (member.teamMemberID.rfind("TM", 0) == 0)) {
             try {
-                int numericID = stoi(member.teamMemberID.substr(2));
+                size_t prefixLength = member.teamMemberID.rfind("TEM", 0) == 0 ? 3 : 2;
+                int numericID = stoi(member.teamMemberID.substr(prefixLength));
                 if (numericID >= nextTeamID) {
                     nextTeamID = numericID + 1;
                 }
@@ -1833,6 +1907,13 @@ void loadArtifactTransfers() {
 // MAIN FUNCTION
 
 int main() {
+  LineTrackingBuffer lineTracker(cout.rdbuf());
+  streambuf* originalOutputBuffer = cout.rdbuf(&lineTracker);
+
+#ifdef _WIN32
+  std::system("chcp 65001 > nul");
+#endif
+
   TwoScreenBuffer screenBuffer;
   screenHistory = &screenBuffer;
 
@@ -1848,6 +1929,8 @@ int main() {
   login();
 
   screenHistory = nullptr;
+  cout.flush();
+  cout.rdbuf(originalOutputBuffer);
 
   return 0;
 }
@@ -1866,7 +1949,7 @@ void excavationSiteMenu() {
          "3. Search Excavation Site", "4. Update Site Information",
          "5. Delete Site Record", "6. Return to Main Menu"});
 
-    choice = readValidatedInteger("Enter your choice: ");
+    choice = readValidatedInteger("Enter your choice: ", 1, 6);
 
     switch (choice) {
 
@@ -1929,8 +2012,11 @@ string readValidatedText(string prompt) {
   string input;
 
   while (true) {
-    cout << prompt;
-    getline(cin, input);
+    input = readEditableLine(prompt);
+
+    if (input == "0") {
+      return "0";
+    }
 
     if (input.length() > 200) {
     cout << "\nInput too long! Maximum of 200 characters allowed. "
@@ -1953,8 +2039,11 @@ double readValidatedDouble(string prompt, double minimum, double maximum) {
   double number;
 
   while (true) {
-    cout << prompt;
-    getline(cin, input);
+    input = readEditableLine(prompt);
+
+    if (input == "0") {
+      return numeric_limits<double>::quiet_NaN();
+    }
 
     try {
       size_t position;
@@ -1976,7 +2065,6 @@ double readValidatedDouble(string prompt, double minimum, double maximum) {
 
 
 // REMEMBER PREVIOUS INPUTS FOR BACK NAVIGATION
-map<string, string> rememberedInputs;
 
 
 // Add the Back instruction consistently to input prompts.
@@ -2084,6 +2172,17 @@ string readEditableLine(string prompt) {
   prompt = cleanBackPrompt(prompt);
   string displayPrompt = colorBackInstruction(prompt);
 
+  // A prompt is considered accepted only when the program advances to a
+  // different prompt. Repeated calls to the same prompt are validation retries.
+  if (!pendingInput.prompt.empty()) {
+    if (pendingInput.prompt == prompt) {
+      pendingInput = {"", -1};
+    } else {
+      acceptedInputHistory.push_back(pendingInput);
+      pendingInput = {"", -1};
+    }
+  }
+
   string input = rememberedInputs[prompt];
   size_t cursor = input.length();
   bool replacePrefilledInput = !input.empty();
@@ -2094,85 +2193,98 @@ string readEditableLine(string prompt) {
   bool interactive = isatty(STDIN_FILENO);
 #endif
 
-  // Fallback for non-interactive input.
+  // Fallback for redirected input. It still returns Back correctly, although
+  // inline cursor editing requires an interactive terminal.
   if (!interactive) {
     cout << displayPrompt;
     getline(cin, input);
-
-    if (input != "0") {
-      rememberedInputs[prompt] = input;
+    if (input == "0") {
+      if (!acceptedInputHistory.empty()) {
+        acceptedInputHistory.pop_back();
+      }
+      pendingInput = {"", -1};
+      return input;
     }
-
+    rememberedInputs[prompt] = input;
+    pendingInput = {prompt, terminalOutputRow};
     return input;
   }
 
 #ifndef _WIN32
   termios originalSettings;
   tcgetattr(STDIN_FILENO, &originalSettings);
-
   termios rawSettings = originalSettings;
   rawSettings.c_lflag &= ~(ICANON | ECHO);
   rawSettings.c_cc[VMIN] = 1;
   rawSettings.c_cc[VTIME] = 0;
-
   tcsetattr(STDIN_FILENO, TCSANOW, &rawSettings);
 #endif
 
   auto redraw = [&]() {
     cout << "\r\033[2K" << displayPrompt << input;
     size_t charactersAfterCursor = input.length() - cursor;
-
     if (charactersAfterCursor > 0) {
       cout << "\033[" << charactersAfterCursor << "D";
     }
-
     cout.flush();
   };
 
+  // Remember the screen row on which this prompt is displayed.
+  long long thisPromptRow = terminalOutputRow;
   redraw();
 
   while (true) {
     int key = readEditableKey();
-
-    if (key == -1) {
-      break;
-    }
+    if (key == -1) break;
 
     if (key == '\r' || key == '\n') {
-      cout << "\r\033[2K";
+      if (input == "0") {
+        // Return to the last accepted input row, not merely the line directly
+        // above. This skips any validation notices and selection-menu text.
+        cout << "\r\033[2K";
+        pendingInput = {"", -1};
 
-     if (input == "0") {
-  cout << '\n';
+        if (!acceptedInputHistory.empty()) {
+          long long targetRow = acceptedInputHistory.back().row;
+          acceptedInputHistory.pop_back();
+          long long rowsToPreviousInput = terminalOutputRow - targetRow;
+          if (rowsToPreviousInput > 0) {
+            cout << "\033[" << rowsToPreviousInput << "A";
+          }
+          cout << "\r\033[J" << flush;
+          terminalOutputRow = targetRow;
+        } else {
+          cout << "\r\033[J" << flush;
+          terminalOutputRow = thisPromptRow;
+        }
 
 #ifndef _WIN32
-  tcsetattr(STDIN_FILENO, TCSANOW, &originalSettings);
+        tcsetattr(STDIN_FILENO, TCSANOW, &originalSettings);
 #endif
-  return "0";
-}
+        return "0";
+      }
 
       rememberedInputs[prompt] = input;
-
 #ifndef _WIN32
       tcsetattr(STDIN_FILENO, TCSANOW, &originalSettings);
 #endif
-
-      cout << prompt << input << '\n';
+      cout << "\r\033[2K" << prompt << input << '\n';
+      pendingInput = {prompt, terminalOutputRow - 1};
       return input;
     }
 
-        if (key == 8 || key == 127) {
+    if (key == 8 || key == 127) {
       replacePrefilledInput = false;
-
       if (cursor > 0) {
         input.erase(cursor - 1, 1);
-        cursor--;
+        --cursor;
       }
     } else if (key == 1001) {
       replacePrefilledInput = false;
-      if (cursor > 0) cursor--;
+      if (cursor > 0) --cursor;
     } else if (key == 1002) {
       replacePrefilledInput = false;
-      if (cursor < input.length()) cursor++;
+      if (cursor < input.length()) ++cursor;
     } else if (key == 1003) {
       replacePrefilledInput = false;
       cursor = 0;
@@ -2181,10 +2293,7 @@ string readEditableLine(string prompt) {
       cursor = input.length();
     } else if (key == 1005) {
       replacePrefilledInput = false;
-
-      if (cursor < input.length()) {
-        input.erase(cursor, 1);
-      }
+      if (cursor < input.length()) input.erase(cursor, 1);
     } else if (key == 21) {
       replacePrefilledInput = false;
       input.clear();
@@ -2195,13 +2304,11 @@ string readEditableLine(string prompt) {
         cursor = 0;
         replacePrefilledInput = false;
       }
-
       if (input.length() < 200) {
         input.insert(input.begin() + cursor, static_cast<char>(key));
-        cursor++;
+        ++cursor;
       }
     }
-    
 
     redraw();
   }
@@ -2209,7 +2316,6 @@ string readEditableLine(string prompt) {
 #ifndef _WIN32
   tcsetattr(STDIN_FILENO, TCSANOW, &originalSettings);
 #endif
-
   return input;
 }
 
@@ -2333,6 +2439,49 @@ int readBackInteger(string prompt) {
   }
 }
 
+// Read a record ID that is displayed with a uniform prefix, such as ART001.
+// Plain numeric IDs are also accepted for compatibility with older records.
+int readBackRecordID(string prompt, const string& expectedPrefix) {
+  while (true) {
+    string input = readBackText(prompt);
+    if (input == "0") return 0;
+
+    input.erase(remove_if(input.begin(), input.end(),
+        [](unsigned char c) { return isspace(c); }), input.end());
+    transform(input.begin(), input.end(), input.begin(),
+        [](unsigned char c) { return static_cast<char>(toupper(c)); });
+
+    if (input.rfind(expectedPrefix, 0) == 0) {
+      input = input.substr(expectedPrefix.length());
+    }
+
+    bool digitsOnly = !input.empty();
+    for (char c : input) {
+      if (!isdigit(static_cast<unsigned char>(c))) {
+        digitsOnly = false;
+        break;
+      }
+    }
+
+    if (digitsOnly) {
+      try {
+        size_t position = 0;
+        long long number = stoll(input, &position);
+        if (position == input.length() && number > 0 &&
+            number <= numeric_limits<int>::max()) {
+          return static_cast<int>(number);
+        }
+      } catch (...) {
+        // Keep prompting for a valid ID.
+      }
+    }
+
+    cout << "Invalid ID! Enter the ID using the " << expectedPrefix
+         << " prefix (for example, " << expectedPrefix
+         << "001), or enter 0 to go back.\n";
+  }
+}
+
 double readBackDouble(string prompt, double minimum, double maximum) {
   string input;
   double number;
@@ -2389,12 +2538,13 @@ string generateSiteID() {
 }
 
 void registerSite() {
+    clearRememberedInputs();
 
   if (siteCount >= MAX_SITES) {
     cout << "\nSite storage is full!\n";
     return;
   }
-rememberedInputs.clear();
+clearRememberedInputs();
   
   ExcavationSite newSite;
   int step = 0;
@@ -2635,7 +2785,7 @@ void searchSite() {
 
 void updateSite() {
 
-  rememberedInputs.clear();
+  clearRememberedInputs();
 
   int step = 0;
   int index = -1;
@@ -2778,77 +2928,48 @@ displaySite(index);
 
 
 void deleteSite() {
+    clearRememberedInputs();
+    while (true) {
+        string id = readBackText("Enter Site ID to Delete:");
+        if (id == "0") return;
 
-    string id;
+        int index = findSite(id);
+        if (index == -1) {
+            printErrorCard("EXCAVATION SITE NOT FOUND", "No excavation site matched the entered Site ID.");
+            continue;
+        }
 
-    id = readBackText("Enter Site ID to Delete:");
-    if (id == "0") return;
-
-    int index = findSite(id);
-
-    if (index == -1) {
-        printErrorCard(
-            "EXCAVATION SITE NOT FOUND",
-            "No excavation site matched the entered Site ID."
-        );
-        return;
-    }
-
-    const string canonicalSiteID = sites[index].siteID;
-
-    for (int i = 0; i < artifactCount; i++) {
-        if (artifacts[i].siteID == canonicalSiteID) {
-            printErrorCard(
-                "SITE DELETION NOT ALLOWED",
-                "Artifacts are still assigned to this excavation site."
-            );
+        const string canonicalSiteID = sites[index].siteID;
+        bool hasLinkedRecords = false;
+        for (int i = 0; i < artifactCount; ++i) {
+            if (artifacts[i].siteID == canonicalSiteID) hasLinkedRecords = true;
+        }
+        for (size_t i = 0; i < excavationTeam.size(); ++i) {
+            if (excavationTeam[i].siteID == canonicalSiteID) hasLinkedRecords = true;
+        }
+        if (hasLinkedRecords) {
+            printErrorCard("SITE DELETION NOT ALLOWED", "Artifacts or team members are still assigned to this excavation site.");
             return;
         }
-    }
 
-    for (size_t i = 0; i < excavationTeam.size(); i++) {
-        if (excavationTeam[i].siteID == canonicalSiteID) {
-            printErrorCard(
-                "SITE DELETION NOT ALLOWED",
-                "Team members are still assigned to this excavation site."
-            );
+        printRecordCard("EXCAVATION SITE SELECTED FOR DELETION",
+                        {"Site ID: " + sites[index].siteID,
+                         "Site Name: " + sites[index].siteName,
+                         "Location: " + sites[index].location,
+                         "Status: " + sites[index].status});
+        char confirmation = readBackConfirmation("Are you sure you want to delete this excavation site? (Y/N):");
+        if (confirmation == 'B') continue;
+        if (confirmation == 'N') {
+            printInfoCard("DELETION CANCELLED", "The excavation site record was not deleted.");
             return;
         }
-    }
 
-    printRecordCard(
-        "EXCAVATION SITE SELECTED FOR DELETION",
-        {
-            "Site ID: " + sites[index].siteID,
-            "Site Name: " + sites[index].siteName,
-            "Location: " + sites[index].location,
-            "Status: " + sites[index].status
-        }
-    );
-
-    char confirmation = readBackConfirmation(
-        "Are you sure you want to delete this excavation site? (Y/N): "
-    );
-
-    if (confirmation == 'B' || confirmation == 'N') {
-        printInfoCard(
-            "DELETION CANCELLED",
-            "The excavation site record was not deleted."
-        );
+        for (int i = index; i < siteCount - 1; ++i) sites[i] = sites[i + 1];
+        --siteCount;
+        saveSites();
+        printSuccessCard("EXCAVATION SITE DELETED", "The excavation site record has been successfully deleted.");
         return;
     }
-
-    for (int i = index; i < siteCount - 1; i++) {
-        sites[i] = sites[i + 1];
-    }
-
-    siteCount--;
-    saveSites();
-
-    printSuccessCard(
-        "EXCAVATION SITE DELETED",
-        "The excavation site record has been successfully deleted."
-    );
 }
 
 
@@ -2941,7 +3062,7 @@ void artifactMenu() {
                          "5. Delete Artifact Record",
                          "6. Return to Main Menu"});
 
-    choice = readValidatedInteger("Enter your choice: ");
+    choice = readValidatedInteger("Enter your choice: ", 1, 6);
 
     switch (choice) {
 
@@ -3037,8 +3158,7 @@ string readBackDate(string prompt, bool allowFuture = false) {
   }
 
   while (true) {
-    cout << colorBackInstruction(prompt + " (0 = Back): ");
-    getline(cin, date);
+    date = readEditableLine(prompt);
 
     if (date == "0") {
       return "0";
@@ -3062,6 +3182,7 @@ string readBackDate(string prompt, bool allowFuture = false) {
 // REGISTER NEW ARTIFACT
       
 void registerArtifact() {
+    clearRememberedInputs();
 
     if (artifactCount >= MAX_ARTIFACTS) {
         printErrorCard(
@@ -3197,7 +3318,7 @@ void registerArtifact() {
             UI::MOSS_GREEN +
                 "The artifact has been successfully registered." +
                 UI::RESET,
-            "Assigned Artifact ID: " + to_string(newArtifact.artifactID),
+            "Assigned Artifact ID: " + formatRecordID("ART", newArtifact.artifactID),
             "Artifact Name: " + newArtifact.artifactName,
             "Excavation Site: " + sites[siteIndex].siteName,
             "Excavation Site ID: " + newArtifact.siteID,
@@ -3223,7 +3344,7 @@ void viewArtifacts() {
         int siteIndex = findSite(artifacts[i].siteID);
         string siteName = siteIndex == -1 ? "Unknown or unavailable" : sites[siteIndex].siteName;
         details.push_back("ARTIFACT " + to_string(i + 1));
-        details.push_back("Artifact ID: " + to_string(artifacts[i].artifactID));
+        details.push_back("Artifact ID: " + formatRecordID("ART", artifacts[i].artifactID));
         details.push_back("Artifact Name: " + artifacts[i].artifactName);
         details.push_back("Excavation Site ID: " + artifacts[i].siteID);
         details.push_back("Excavation Site: " + siteName);
@@ -3259,7 +3380,7 @@ void displayArtifact(int index) {
     printRecordCard(
         "ARTIFACT DETAILS",
         {
-            "Artifact ID: " + to_string(artifacts[index].artifactID),
+            "Artifact ID: " + formatRecordID("ART", artifacts[index].artifactID),
             "Artifact Name: " + artifacts[index].artifactName,
             "Excavation Site ID: " + artifacts[index].siteID,
             "Excavation Site: " + siteName,
@@ -3289,7 +3410,7 @@ int findArtifact(int id) {
 
 void searchArtifact() {
 
-    int id = readBackInteger("Enter Artifact ID to Search:");
+    int id = readBackRecordID("Enter Artifact ID to Search (e.g., ART001):", "ART");
 
     if (id == 0) {
         printInfoCard(
@@ -3317,143 +3438,71 @@ void searchArtifact() {
 
 
 void updateArtifact() {
-
-    int id = readBackInteger("Enter Artifact ID to Update:");
-
-    if (id == 0) {
-        printInfoCard(
-            "UPDATE CANCELLED",
-            "Returning to the Artifact Management menu."
-        );
-        return;
-    }
-
-    int index = findArtifact(id);
-
-    if (index == -1) {
-        printErrorCard(
-            "ARTIFACT NOT FOUND",
-            "No artifact matched the entered Artifact ID."
-        );
-        return;
-    }
-
-    Artifact updatedArtifact = artifacts[index];
-
-    int step = 0;
+    clearRememberedInputs();
+    int step = -1;
+    int id = 0;
+    int index = -1;
     int siteIndex = -1;
-
-    printInfoCard(
-        "CURRENT ARTIFACT",
-        "Artifact Name: " + updatedArtifact.artifactName
-    );
+    Artifact updatedArtifact{};
 
     printDynamicSection("UPDATE ARTIFACT INFORMATION", {});
 
-    printInfoCard(
-        "AVAILABLE EXCAVATION SITES",
-        "Select the new excavation site for this artifact."
-    );
-
-    viewSites();
-
     while (step < 6) {
-
-        switch (step) {
-
-        case 0:
-            updatedArtifact.siteID =
-                readBackText("Enter New Excavation Site ID:");
-
-            if (updatedArtifact.siteID == "0") {
-                printInfoCard(
-                    "UPDATE CANCELLED",
-                    "No changes were saved."
-                );
-                return;
+        if (step == -1) {
+            id = readBackRecordID("Enter Artifact ID to Update (e.g., ART001):", "ART");
+            if (id == 0) return;
+            index = findArtifact(id);
+            if (index == -1) {
+                printErrorCard("ARTIFACT NOT FOUND", "No artifact matched the entered Artifact ID.");
+                continue;
             }
-
+            updatedArtifact = artifacts[index];
+            printInfoCard("CURRENT ARTIFACT", "Artifact Name: " + updatedArtifact.artifactName);
+            printInfoCard("AVAILABLE EXCAVATION SITES", "Select the new excavation site for this artifact.");
+            viewSites();
+            step = 0;
+        }
+        else if (step == 0) {
+            updatedArtifact.siteID = readBackText("Enter New Excavation Site ID:");
+            if (updatedArtifact.siteID == "0") { step = -1; continue; }
             siteIndex = findSite(updatedArtifact.siteID);
-
             if (siteIndex == -1) {
-                printErrorCard(
-                    "INVALID EXCAVATION SITE",
-                    "The entered Site ID does not exist. Please try again."
-                );
+                printErrorCard("INVALID EXCAVATION SITE", "The entered Site ID does not exist. Please try again.");
                 viewSites();
                 continue;
             }
-
             step++;
-            break;
-
-        case 1:
-            updatedArtifact.artifactName =
-                readValidatedName("Enter New Artifact Name:");
-
-            if (updatedArtifact.artifactName == "0") {
-                step--;
-            } else {
-                step++;
-            }
-            break;
-
-        case 2:
-            updatedArtifact.discoveryDate =
-                readBackDate("Enter New Discovery Date:");
-
-            if (updatedArtifact.discoveryDate == "0") {
-                step--;
-            } else {
-                step++;
-            }
-            break;
-
-        case 3:
-            updatedArtifact.discoverer =
-                readValidatedName("Enter New Discoverer's Name:");
-
-            if (updatedArtifact.discoverer == "0") {
-                step--;
-            } else {
-                step++;
-            }
-            break;
-
-        case 4:
-            updatedArtifact.excavationGrid =
-                readBackText("Enter New Excavation Grid or Area:");
-
-            if (updatedArtifact.excavationGrid == "0") {
-                step--;
-            } else {
-                step++;
-            }
-            break;
-
-        case 5:
-            updatedArtifact.discoveryDescription =
-                readBackText("Enter New Discovery Description:");
-
-            if (updatedArtifact.discoveryDescription == "0") {
-                step--;
-            } else {
-                step++;
-            }
-            break;
+        }
+        else if (step == 1) {
+            updatedArtifact.artifactName = readValidatedName("Enter New Artifact Name:");
+            if (updatedArtifact.artifactName == "0") { step--; continue; }
+            step++;
+        }
+        else if (step == 2) {
+            updatedArtifact.discoveryDate = readBackDate("Enter New Discovery Date:");
+            if (updatedArtifact.discoveryDate == "0") { step--; continue; }
+            step++;
+        }
+        else if (step == 3) {
+            updatedArtifact.discoverer = readValidatedName("Enter New Discoverer's Name:");
+            if (updatedArtifact.discoverer == "0") { step--; continue; }
+            step++;
+        }
+        else if (step == 4) {
+            updatedArtifact.excavationGrid = readBackText("Enter New Excavation Grid or Area:");
+            if (updatedArtifact.excavationGrid == "0") { step--; continue; }
+            step++;
+        }
+        else if (step == 5) {
+            updatedArtifact.discoveryDescription = readBackText("Enter New Discovery Description:");
+            if (updatedArtifact.discoveryDescription == "0") { step--; continue; }
+            artifacts[index] = updatedArtifact;
+            saveArtifacts();
+            printSuccessCard("ARTIFACT UPDATED", "The artifact information has been successfully updated.");
+            displayArtifact(index);
+            return;
         }
     }
-
-    artifacts[index] = updatedArtifact;
-
-    saveArtifacts();
-
-    printSuccessCard(
-        "ARTIFACT UPDATED",
-        "The artifact information has been successfully updated."
-    );
-
-    displayArtifact(index);
 }
 
 
@@ -3461,10 +3510,11 @@ void updateArtifact() {
 
 
 void deleteArtifact() {
+    clearRememberedInputs();
 
     while (true) {
 
-        int id = readBackInteger("Enter Artifact ID to Delete:");
+        int id = readBackRecordID("Enter Artifact ID to Delete (e.g., ART001):", "ART");
 
         if (id == 0) {
             printInfoCard(
@@ -3509,7 +3559,7 @@ void deleteArtifact() {
         printRecordCard(
             "ARTIFACT SELECTED FOR DELETION",
             {
-                "Artifact ID: " + to_string(artifacts[index].artifactID),
+                "Artifact ID: " + formatRecordID("ART", artifacts[index].artifactID),
                 "Artifact Name: " + artifacts[index].artifactName,
                 "Excavation Site ID: " + artifacts[index].siteID
             }
@@ -3638,7 +3688,7 @@ void classificationMenu() {
                          "3. Search Classification", "4. Update Classification",
                          "5. Delete Classification", "6. Return to Main Menu"});
 
-    choice = readValidatedInteger("Enter your choice: ");
+    choice = readValidatedInteger("Enter your choice: ", 1, 6);
 
     switch (choice) {
 
@@ -3808,149 +3858,156 @@ string confirmClassification(string suggested) {
 // CLASSIFY ARTIFACT
 
 void classifyArtifact() {
-
-    if (artifactCount == 0) {
-        printErrorCard(
-            "NO ARTIFACTS AVAILABLE",
-            "Register an artifact before attempting classification."
-        );
-        return;
-    }
-
+    clearRememberedInputs();
     if (classificationCount >= MAX_CLASSIFICATIONS) {
-        printErrorCard(
-            "CLASSIFICATION LIMIT REACHED",
-            "The maximum number of classifications has been reached."
-        );
+        printErrorCard("CLASSIFICATION LIMIT REACHED",
+                       "The maximum number of classifications has been reached.");
         return;
     }
 
+    // Keep the current step and entered values so Back returns to the
+    // immediately previous prompt instead of exiting the whole module.
     int step = 0;
-    int id = 0;
-    int artifactIndex = -1;
+    int artifactType = 0;
+    int registeredArtifactID = 0;
+    int registeredArtifactIndex = -1;
+    ArtifactClassification record{};
+    record.artifactID = 0;
 
-    ArtifactClassification newClassification;
+    string suggested;
 
-    printDynamicSection("AUTOMATIC ARTIFACT CLASSIFICATION", {});
-
-    while (step <= 4) {
-
+    while (true) {
         if (step == 0) {
+            printRecordCard("ARTIFACT CLASSIFICATION",
+                            {"1. Registered Artifact", "2. Unregistered Artifact", "0. Back"});
+            artifactType = readBackInteger("Choose artifact type:");
 
-            viewArtifacts();
-
-            id = readBackInteger("Enter Artifact ID to Classify:");
-
-            if (id == 0) {
-                printInfoCard(
-                    "CLASSIFICATION CANCELLED",
-                    "Returning to the Classification menu."
-                );
-                return;
-            }
-
-            artifactIndex = findArtifact(id);
-
-            if (artifactIndex == -1) {
-                printErrorCard(
-                    "ARTIFACT NOT FOUND",
-                    "No artifact matched the entered Artifact ID."
-                );
+            if (artifactType == 0) return; // Back from first step exits module.
+            if (artifactType != 1 && artifactType != 2) {
+                printErrorCard("INVALID SELECTION", "Please select either 1 or 2.");
                 continue;
             }
 
-            if (findClassification(id) != -1) {
-                printErrorCard(
-                    "ALREADY CLASSIFIED",
-                    "This artifact already has a classification. Use Update Classification to modify it."
-                );
-                continue;
-            }
-
-            newClassification = ArtifactClassification{};
-            newClassification.artifactID = id;
-
-            printInfoCard(
-                "SELECTED ARTIFACT",
-                "Artifact Name: " + artifacts[artifactIndex].artifactName
-            );
-
-            step++;
+            record = ArtifactClassification{};
+            record.isRegistered = (artifactType == 1);
+            record.artifactID = 0;
+            registeredArtifactID = 0;
+            registeredArtifactIndex = -1;
+            step = 1;
         }
 
         else if (step == 1) {
+            if (record.isRegistered) {
+                if (artifactCount == 0) {
+                    printErrorCard("NO ARTIFACTS AVAILABLE",
+                                   "Register an artifact before classifying a registered artifact.");
+                    step = 0;
+                    continue;
+                }
 
-            newClassification.material =
-                readBackText("Enter Artifact Material:");
+                viewArtifacts();
+                registeredArtifactID = readBackRecordID("Enter Registered Artifact ID (e.g., ART001):", "ART");
+                if (registeredArtifactID == 0) {
+                    step = 0;
+                    continue;
+                }
 
-            if (newClassification.material == "0") {
-                step--;
-                continue;
+                registeredArtifactIndex = findArtifact(registeredArtifactID);
+                if (registeredArtifactIndex == -1) {
+                    printErrorCard("ARTIFACT NOT FOUND",
+                                   "No artifact matched the entered Artifact ID.");
+                    continue;
+                }
+
+                if (findClassificationForArtifact(true, registeredArtifactID, "") != -1) {
+                    printErrorCard("ALREADY CLASSIFIED",
+                                   "This registered artifact already has a classification. Use Update Classification.");
+                    step = 0;
+                    continue;
+                }
+
+                record.artifactID = registeredArtifactID;
+                record.artifactName = artifacts[registeredArtifactIndex].artifactName;
+            } else {
+                record.artifactName = readBackText("Enter Unregistered Artifact Name:");
+                if (record.artifactName == "0") {
+                    step = 0;
+                    continue;
+                }
+                if (record.artifactName.empty()) {
+                    printErrorCard("INVALID ARTIFACT NAME", "Artifact name cannot be empty.");
+                    continue;
+                }
+                if (findClassificationForArtifact(false, 0, record.artifactName) != -1) {
+                    printErrorCard("ALREADY CLASSIFIED",
+                                   "An unregistered artifact with this name already has a classification.");
+                    continue;
+                }
             }
 
-            step++;
+            step = 2;
         }
 
         else if (step == 2) {
-
-            newClassification.characteristics =
-                readBackText("Enter Artifact Characteristics:");
-
-            if (newClassification.characteristics == "0") {
-                step--;
+            record.material = readBackText("Enter Artifact Material:");
+            if (record.material == "0") {
+                step = 1;
                 continue;
             }
-
-            step++;
+            step = 3;
         }
 
         else if (step == 3) {
-
-            string suggested = suggestClassification(
-                artifacts[artifactIndex].artifactName,
-                newClassification.material,
-                newClassification.characteristics
-            );
-
-            newClassification.category = confirmClassification(suggested);
-
-            if (newClassification.category == "0") {
-                step--;
+            record.characteristics = readBackText("Enter Artifact Characteristics:");
+            if (record.characteristics == "0") {
+                step = 2;
                 continue;
             }
-
-            step++;
+            suggested = suggestClassification(record.artifactName,
+                                               record.material,
+                                               record.characteristics);
+            step = 4;
         }
 
         else if (step == 4) {
+            record.category = confirmClassification(suggested);
+            if (record.category == "0") {
+                step = 3;
+                continue;
+            }
+            step = 5;
+        }
 
-            newClassification.classificationNotes =
-                readBackText("Enter Additional Classification Notes:");
-
-            if (newClassification.classificationNotes == "0") {
-                step--;
+        else if (step == 5) {
+            record.classificationNotes = readBackText("Enter Additional Classification Notes:");
+            if (record.classificationNotes == "0") {
+                step = 4;
                 continue;
             }
 
-            classifications[classificationCount] = newClassification;
-            classificationCount++;
+            // Generate the ID only after every required input is complete.
+            if (record.isRegistered) {
+                record.classificationID = "CLS";
+                string number = to_string(nextClassificationID++);
+                while (number.length() < 3) number = "0" + number;
+                record.classificationID += number;
+            } else {
+                record.classificationID = "UNCLS";
+                string number = to_string(nextUnregisteredClassificationID++);
+                while (number.length() < 3) number = "0" + number;
+                record.classificationID += number;
+            }
 
+            classifications[classificationCount++] = record;
             saveClassifications();
 
-            printSuccessCard(
-                "ARTIFACT CLASSIFIED",
-                "The artifact has been successfully classified."
-            );
-
+            printSuccessCard("ARTIFACT CLASSIFIED",
+                             "The classification record has been successfully saved.");
             displayClassification(classificationCount - 1);
-
             return;
         }
     }
 }
-
-
-// VIEW ALL CLASSIFICATIONS
 
 void viewClassifications() {
     if (classificationCount == 0) {
@@ -3960,285 +4017,149 @@ void viewClassifications() {
 
     vector<string> details;
     for (int i = 0; i < classificationCount; ++i) {
+        const ArtifactClassification& c = classifications[i];
         if (i > 0) details.push_back("----------------------------------------");
-        int artifactIndex = findArtifact(classifications[i].artifactID);
-        string artifactName = artifactIndex == -1 ? "Unknown or unavailable" : artifacts[artifactIndex].artifactName;
-        details.push_back("CLASSIFICATION " + to_string(i + 1));
-        details.push_back("Artifact ID: " + to_string(classifications[i].artifactID));
-        details.push_back("Artifact Name: " + artifactName);
-        details.push_back("Category: " + classifications[i].category);
-        details.push_back("Material: " + classifications[i].material);
-        details.push_back("Characteristics: " + classifications[i].characteristics);
-        details.push_back("Classification Notes: " + classifications[i].classificationNotes);
+        details.push_back("Classification ID: " + c.classificationID);
+        details.push_back(string("Artifact Type: ") + (c.isRegistered ? "Registered" : "Unregistered"));
+        details.push_back("Artifact ID: " + (c.isRegistered ? formatRecordID("ART", c.artifactID) : "N/A"));
+        details.push_back("Artifact Name: " + c.artifactName);
+        details.push_back("Category: " + c.category);
+        details.push_back("Material: " + c.material);
+        details.push_back("Characteristics: " + c.characteristics);
+        details.push_back("Classification Notes: " + c.classificationNotes);
     }
     printDynamicSection("ARTIFACT CLASSIFICATIONS (" + to_string(classificationCount) + ")", details);
 }
 
-// DISPLAY CLASSIFICATION INFORMATION
-
 void displayClassification(int index) {
-
     if (index < 0 || index >= classificationCount) {
-        printErrorCard(
-            "INVALID CLASSIFICATION RECORD",
-            "The requested classification record is invalid."
-        );
+        printErrorCard("INVALID CLASSIFICATION RECORD",
+                       "The requested classification record is invalid.");
         return;
     }
-
-    int artifactIndex = findArtifact(classifications[index].artifactID);
-
-    string artifactName = "Unknown or unavailable";
-
-    if (artifactIndex != -1) {
-        artifactName = artifacts[artifactIndex].artifactName;
-    }
-
-    printRecordCard(
-        "ARTIFACT CLASSIFICATION DETAILS",
-        {
-            "Artifact ID: " + to_string(classifications[index].artifactID),
-            "Artifact Name: " + artifactName,
-            "Category: " + classifications[index].category,
-            "Material: " + classifications[index].material,
-            "Characteristics: " + classifications[index].characteristics,
-            "Classification Notes: " + classifications[index].classificationNotes
-        }
-    );
+    const ArtifactClassification& c = classifications[index];
+    printRecordCard("ARTIFACT CLASSIFICATION DETAILS",
+                    {"Classification ID: " + c.classificationID,
+                     string("Artifact Type: ") + (c.isRegistered ? "Registered Artifact" : "Unregistered Artifact"),
+                     "Artifact ID: " + (c.isRegistered ? formatRecordID("ART", c.artifactID) : "N/A"),
+                     "Artifact Name: " + c.artifactName,
+                     "Category: " + c.category,
+                     "Material: " + c.material,
+                     "Characteristics: " + c.characteristics,
+                     "Classification Notes: " + c.classificationNotes});
 }
-
-
-// FIND CLASSIFICATION USING ARTIFACT ID
 
 int findClassification(int id) {
-
-  for (int i = 0; i < classificationCount; i++) {
-
-    if (classifications[i].artifactID == id) {
-      return i;
-    }
-  }
-
-  return -1;
+    for (int i = 0; i < classificationCount; ++i)
+        if (classifications[i].isRegistered && classifications[i].artifactID == id) return i;
+    return -1;
 }
 
-// SEARCH CLASSIFICATION
+int findClassificationByID(const string& id) {
+    for (int i = 0; i < classificationCount; ++i)
+        if (classifications[i].classificationID == id) return i;
+    return -1;
+}
+
+int findClassificationForArtifact(bool isRegistered, int artifactID,
+                                  const string& artifactName) {
+    for (int i = 0; i < classificationCount; ++i) {
+        const ArtifactClassification& c = classifications[i];
+        if (c.isRegistered == isRegistered) {
+            if (isRegistered && c.artifactID == artifactID) return i;
+            if (!isRegistered && toLowerCase(c.artifactName) == toLowerCase(artifactName)) return i;
+        }
+    }
+    return -1;
+}
 
 void searchClassification() {
-
-    int id = readBackInteger("Enter Artifact ID to Search:");
-
-    if (id == 0) {
-        printInfoCard(
-            "SEARCH CANCELLED",
-            "Returning to the Classification menu."
-        );
-        return;
-    }
-
-    int index = findClassification(id);
-
+    string id = readBackText("Enter Classification ID to Search (e.g., CLS001 or UNCLS001):");
+    if (id == "0") return;
+    int index = findClassificationByID(id);
     if (index == -1) {
-        printErrorCard(
-            "CLASSIFICATION NOT FOUND",
-            "No classification record matched the entered Artifact ID."
-        );
+        printErrorCard("CLASSIFICATION NOT FOUND",
+                       "No classification record matched the entered Classification ID.");
         return;
     }
-
     pendingRecordNotice = "The classification record has been successfully found.";
     displayClassification(index);
 }
 
-
-// UPDATE CLASSIFICATION
-
 void updateClassification() {
-
+    clearRememberedInputs();
     int step = 0;
-    int id = 0;
     int index = -1;
-    int artifactIndex = -1;
-
-    ArtifactClassification updatedClassification;
-
-    printDynamicSection("UPDATE ARTIFACT CLASSIFICATION", {});
+    string id;
+    string suggested;
+    ArtifactClassification updated{};
 
     while (step <= 4) {
-
         if (step == 0) {
-
-            id = readBackInteger("Enter Artifact ID to Update:");
-
-            if (id == 0) {
-                printInfoCard(
-                    "UPDATE CANCELLED",
-                    "Returning to the Classification menu."
-                );
-                return;
-            }
-
-            index = findClassification(id);
-
+            id = readBackText("Enter Classification ID to Update:");
+            if (id == "0") return;
+            index = findClassificationByID(id);
             if (index == -1) {
-                printErrorCard(
-                    "CLASSIFICATION NOT FOUND",
-                    "No classification record matched the entered Artifact ID."
-                );
+                printErrorCard("CLASSIFICATION NOT FOUND", "No classification record matched the entered Classification ID.");
                 continue;
             }
-
-            artifactIndex = findArtifact(id);
-
-            if (artifactIndex == -1) {
-                printErrorCard(
-                    "ARTIFACT NOT FOUND",
-                    "The associated artifact record could not be found."
-                );
-                return;
-            }
-
-            updatedClassification = classifications[index];
-
-            printRecordCard(
-    "CURRENT CLASSIFICATION",
-    {
-        "Artifact Name: " + artifacts[artifactIndex].artifactName,
-        "Current Category: " + updatedClassification.category
-    }
-);
-
+            updated = classifications[index];
+            printRecordCard("CURRENT CLASSIFICATION",
+                            {"Classification ID: " + updated.classificationID,
+                             "Artifact Name: " + updated.artifactName,
+                             "Current Category: " + updated.category});
             step++;
         }
-
         else if (step == 1) {
-
-            updatedClassification.material =
-                readBackText("Enter New Material:");
-
-            if (updatedClassification.material == "0") {
-                step--;
-                continue;
-            }
-
+            updated.material = readBackText("Enter New Material:");
+            if (updated.material == "0") { step--; continue; }
             step++;
         }
-
         else if (step == 2) {
-
-            updatedClassification.characteristics =
-                readBackText("Enter New Characteristics:");
-
-            if (updatedClassification.characteristics == "0") {
-                step--;
-                continue;
-            }
-
+            updated.characteristics = readBackText("Enter New Characteristics:");
+            if (updated.characteristics == "0") { step--; continue; }
             step++;
         }
-
         else if (step == 3) {
-
-            string suggested = suggestClassification(
-                artifacts[artifactIndex].artifactName,
-                updatedClassification.material,
-                updatedClassification.characteristics
-            );
-
-            string newCategory = confirmClassification(suggested);
-
-            if (newCategory == "0") {
-                step--;
-                continue;
-            }
-
-            updatedClassification.category = newCategory;
-
+            suggested = suggestClassification(updated.artifactName, updated.material, updated.characteristics);
+            updated.category = confirmClassification(suggested);
+            if (updated.category == "0") { step--; continue; }
             step++;
         }
-
         else if (step == 4) {
-
-            updatedClassification.classificationNotes =
-                readBackText("Enter New Classification Notes:");
-
-            if (updatedClassification.classificationNotes == "0") {
-                step--;
-                continue;
-            }
-
-            classifications[index] = updatedClassification;
-
+            updated.classificationNotes = readBackText("Enter New Classification Notes:");
+            if (updated.classificationNotes == "0") { step--; continue; }
+            classifications[index] = updated;
             saveClassifications();
-
-            printSuccessCard(
-                "CLASSIFICATION UPDATED",
-                "The classification information has been successfully updated."
-            );
-
+            printSuccessCard("CLASSIFICATION UPDATED", "The classification information has been successfully updated.");
             displayClassification(index);
-
             return;
         }
     }
 }
 
-// DELETE CLASSIFICATION
-
 void deleteClassification() {
-
+    clearRememberedInputs();
     while (true) {
-
-        int id = readBackInteger("Enter Artifact ID to Delete Classification:");
-
-        if (id == 0) {
-            printInfoCard(
-                "DELETION CANCELLED",
-                "Returning to the Classification menu."
-            );
-            return;
-        }
-
-        int index = findClassification(id);
-
+        string id = readBackText("Enter Classification ID to Delete:");
+        if (id == "0") return;
+        int index = findClassificationByID(id);
         if (index == -1) {
-            printErrorCard(
-                "CLASSIFICATION NOT FOUND",
-                "No classification record matched the entered Artifact ID."
-            );
+            printErrorCard("CLASSIFICATION NOT FOUND", "No classification record matched the entered Classification ID.");
             continue;
         }
-
         displayClassification(index);
-
-        char confirmation = readBackConfirmation(
-            "Are you sure you want to delete this classification? (Y/N):"
-        );
-
-        if (confirmation == 'B') {
-            continue;
-        }
-
+        char confirmation = readBackConfirmation("Are you sure you want to delete this classification? (Y/N):");
+        if (confirmation == 'B') continue;
         if (confirmation == 'N') {
-            printInfoCard(
-                "DELETION CANCELLED",
-                "The classification record was not deleted."
-            );
+            printInfoCard("DELETION CANCELLED", "The classification record was not deleted.");
             return;
         }
-
-        for (int i = index; i < classificationCount - 1; i++) {
+        for (int i = index; i < classificationCount - 1; ++i)
             classifications[i] = classifications[i + 1];
-        }
-
-        classificationCount--;
+        --classificationCount;
         saveClassifications();
-
-        printSuccessCard(
-            "CLASSIFICATION DELETED",
-            "The classification record has been successfully deleted."
-        );
-
+        printSuccessCard("CLASSIFICATION DELETED", "The classification record has been successfully deleted.");
         return;
     }
 }
@@ -4247,76 +4168,91 @@ void deleteClassification() {
 // ARTIFACT CLASSIFICATION FILE HANDLING
 // ========================================
 
-// SAVE CLASSIFICATION RECORDS
-
 void saveClassifications() {
-
-  ofstream file("classifications.txt");
-
-  if (!file.is_open()) {
-    cout << "\nError: Unable to save classification records.\n";
-    return;
-  }
-
-  for (int i = 0; i < classificationCount; i++) {
-
-    file << classifications[i].artifactID << "|" << classifications[i].category
-         << "|" << classifications[i].material << "|"
-         << classifications[i].characteristics << "|"
-         << classifications[i].classificationNotes << "\n";
-  }
-
-  file.close();
-}
-
-// LOAD CLASSIFICATION RECORDS
-
-void loadClassifications() {
-
-  ifstream file("classifications.txt");
-
-  if (!file.is_open()) {
-    return;
-  }
-
-  string line;
-
-  classificationCount = 0;
-
-  while (getline(file, line) && classificationCount < MAX_CLASSIFICATIONS) {
-
-    stringstream ss(line);
-    ArtifactClassification loadedClassification;
-
-    string idText;
-
-    getline(ss, idText, '|');
-
-    try {
-      loadedClassification.artifactID = stoi(idText);
-    } catch (...) {
-      continue;
+    ofstream file("classifications.txt");
+    if (!file.is_open()) {
+        printErrorCard("SAVE FAILED", "Unable to save classification records.");
+        return;
     }
 
-    getline(ss, loadedClassification.category, '|');
-    getline(ss, loadedClassification.material, '|');
-    getline(ss, loadedClassification.characteristics, '|');
-    getline(ss, loadedClassification.classificationNotes);
-
-    classifications[classificationCount] = loadedClassification;
-
-    classificationCount++;
-  }
-
-  file.close();
+    file << "CLASSIFICATION_V2|" << nextClassificationID << "|"
+         << nextUnregisteredClassificationID << "\n";
+    for (int i = 0; i < classificationCount; ++i) {
+        const ArtifactClassification& c = classifications[i];
+        file << c.classificationID << "|" << c.isRegistered << "|"
+             << c.artifactID << "|" << c.artifactName << "|"
+             << c.category << "|" << c.material << "|"
+             << c.characteristics << "|" << c.classificationNotes << "\n";
+    }
 }
 
+void loadClassifications() {
+    ifstream file("classifications.txt");
+    if (!file.is_open()) return;
 
-// ========================================
-// ARTIFACT AGE ESTIMATION
-// ========================================
+    classificationCount = 0;
+    nextClassificationID = 1;
+    nextUnregisteredClassificationID = 1;
 
-// AGE ESTIMATION AND HISTORICAL PERIOD MENU
+    string line;
+    bool firstLine = true;
+    while (getline(file, line) && classificationCount < MAX_CLASSIFICATIONS) {
+        if (line.empty()) continue;
+        if (firstLine) {
+            firstLine = false;
+            if (line.rfind("CLASSIFICATION_V2|", 0) == 0) {
+                stringstream header(line);
+                string marker, registeredCounter, unregisteredCounter;
+                getline(header, marker, '|');
+                getline(header, registeredCounter, '|');
+                getline(header, unregisteredCounter, '|');
+                try { nextClassificationID = max(1, stoi(registeredCounter)); } catch (...) {}
+                try { nextUnregisteredClassificationID = max(1, stoi(unregisteredCounter)); } catch (...) {}
+                continue;
+            }
+        }
+
+        stringstream ss(line);
+        vector<string> fields;
+        string field;
+        while (getline(ss, field, '|')) fields.push_back(field);
+
+        ArtifactClassification c{};
+        if (fields.size() >= 8) {
+            c.classificationID = fields[0];
+            c.isRegistered = (fields[1] == "1" || fields[1] == "true");
+            try { c.artifactID = stoi(fields[2]); } catch (...) { continue; }
+            c.artifactName = fields[3];
+            c.category = fields[4];
+            c.material = fields[5];
+            c.characteristics = fields[6];
+            c.classificationNotes = fields[7];
+        } else if (fields.size() >= 5) {
+            // Backward compatibility with the previous five-column file format.
+            try { c.artifactID = stoi(fields[0]); } catch (...) { continue; }
+            c.isRegistered = true;
+            int artifactIndex = findArtifact(c.artifactID);
+            c.artifactName = artifactIndex == -1 ? "Previously registered artifact" : artifacts[artifactIndex].artifactName;
+            c.category = fields[1];
+            c.material = fields[2];
+            c.characteristics = fields[3];
+            c.classificationNotes = fields[4];
+            c.classificationID = "CLS";
+            string number = to_string(nextClassificationID++);
+            while (number.length() < 3) number = "0" + number;
+            c.classificationID += number;
+        } else {
+            continue;
+        }
+
+        if (c.classificationID.rfind("CLS", 0) == 0) {
+            try { nextClassificationID = max(nextClassificationID, stoi(c.classificationID.substr(3)) + 1); } catch (...) {}
+        } else if (c.classificationID.rfind("UNCLS", 0) == 0) {
+            try { nextUnregisteredClassificationID = max(nextUnregisteredClassificationID, stoi(c.classificationID.substr(5)) + 1); } catch (...) {}
+        }
+        classifications[classificationCount++] = c;
+    }
+}
 void ageEstimationMenu() {
   int choice;
 
@@ -4330,7 +4266,7 @@ void ageEstimationMenu() {
          "5. Delete Age Estimate",
          "6. Return to Main Menu"});
 
-    choice = readValidatedInteger("Enter your choice: ");
+    choice = readValidatedInteger("Enter your choice: ", 1, 6);
 
     switch (choice) {
     case 1:
@@ -4366,7 +4302,7 @@ void ageEstimationMenu() {
 
 // FORMAT ARTIFACT RECORD ID
 string formatAgeRecordID(bool isRegistered, int id) {
-  string prefix = isRegistered ? "ART-" : "UNR-";
+  string prefix = isRegistered ? "AGE" : "UNAGE";
   string number = to_string(id);
 
   while (number.length() < 3) {
@@ -4610,193 +4546,101 @@ void displayAgeEstimate(int index) {
 // ESTIMATE ARTIFACT AGE
 
 void estimateArtifactAge() {
-
+    clearRememberedInputs();
     if (ageCount >= MAX_AGE_RECORDS) {
-        printErrorCard(
-            "AGE ESTIMATION LIMIT REACHED",
-            "The maximum number of age estimation records has been reached."
-        );
+        printErrorCard("AGE ESTIMATION LIMIT REACHED", "The maximum number of age estimation records has been reached.");
         return;
     }
 
+    clearRememberedInputs();
+    int step = 0;
     int choice = 0;
-
-    printRecordCard(
-        "ARTIFACT AGE ESTIMATION",
-        {
-            "1. Registered Artifact",
-            "2. Unregistered Artifact",
-            "0. Back"
-        }
-    );
-
-    choice = readBackInteger("Choose estimation type:");
-
-    if (choice == 0) {
-        return;
-    }
-
-    if (choice != 1 && choice != 2) {
-        printErrorCard(
-            "INVALID SELECTION",
-            "Please select either 1 or 2."
-        );
-        return;
-    }
-
+    int artifactIndex = -1;
+    int registeredArtifactID = 0;
     AgeEstimation newRecord{};
     vector<int> matches;
 
-    // REGISTERED ARTIFACT
-    if (choice == 1) {
-
-        if (artifactCount == 0) {
-            printErrorCard(
-                "NO REGISTERED ARTIFACTS",
-                "Register an artifact before estimating its age."
-            );
-            return;
-        }
-
-        viewArtifacts();
-
-        int id = readBackInteger("Enter Registered Artifact ID:");
-
-        if (id == 0) {
-            return;
-        }
-
-        int artifactIndex = findArtifact(id);
-
-        if (artifactIndex == -1) {
-            printErrorCard(
-                "ARTIFACT NOT FOUND",
-                "No artifact matched the entered Artifact ID."
-            );
-            return;
-        }
-
-        if (findAgeEstimateByArtifact(id) != -1) {
-            printErrorCard(
-                "AGE ESTIMATION ALREADY EXISTS",
-                "This artifact already has an age estimation record. Use Update Age Estimate to modify it."
-            );
-            return;
-        }
-
-        newRecord.isRegistered = true;
-        newRecord.artifactID = id;
-        newRecord.recordID = formatAgeRecordID(true, id);
-        newRecord.artifactName = artifacts[artifactIndex].artifactName;
-        newRecord.artifactDescription =
-            artifacts[artifactIndex].discoveryDescription;
-
-        printRecordCard(
-    "REGISTERED ARTIFACT DETAILS",
-    {
-        "Artifact ID: " + newRecord.recordID,
-        "Artifact Name: " + newRecord.artifactName,
-        "Current Description: " + newRecord.artifactDescription
-    }
-);
-
-        while (!validateArtifactDescription(
-            newRecord.artifactDescription, matches)) {
-
-            printErrorCard(
-                "INVALID ARTIFACT DESCRIPTION",
-                "Please provide a valid artifact description."
-            );
-
-            newRecord.artifactDescription =
-                readBackText("Enter Valid Artifact Description:");
-
-            if (newRecord.artifactDescription == "0") {
-                return;
+    while (step <= 4) {
+        if (step == 0) {
+            printRecordCard("ARTIFACT AGE ESTIMATION", {"1. Registered Artifact", "2. Unregistered Artifact", "0. Back"});
+            choice = readBackInteger("Choose estimation type:");
+            if (choice == 0) return;
+            if (choice != 1 && choice != 2) {
+                printErrorCard("INVALID SELECTION", "Please select either 1 or 2.");
+                continue;
             }
+            newRecord = AgeEstimation{};
+            newRecord.isRegistered = (choice == 1);
+            newRecord.artifactID = 0;
+            artifactIndex = -1;
+            registeredArtifactID = 0;
+            step++;
         }
-
-        // UPDATE THE REGISTERED ARTIFACT DESCRIPTION
-        artifacts[artifactIndex].discoveryDescription =
-            newRecord.artifactDescription;
-
-        saveArtifacts();
-    }
-
-    // UNREGISTERED ARTIFACT
-    else {
-
-        newRecord.isRegistered = false;
-        newRecord.artifactID = 0;
-
-        newRecord.artifactName =
-            readBackText("Enter Artifact Name:");
-
-        if (newRecord.artifactName == "0") {
-            return;
-        }
-
-        newRecord.artifactDescription =
-            readBackText("Enter Artifact Description:");
-
-        if (newRecord.artifactDescription == "0") {
-            return;
-        }
-
-        while (!validateArtifactDescription(
-            newRecord.artifactDescription, matches)) {
-
-            printErrorCard(
-                "INVALID ARTIFACT DESCRIPTION",
-                "Please provide a valid artifact description."
-            );
-
-            newRecord.artifactDescription =
-                readBackText("Re-enter a Valid Artifact Description:");
-
-            if (newRecord.artifactDescription == "0") {
-                return;
+        else if (step == 1) {
+            if (choice == 1) {
+                if (artifactCount == 0) {
+                    printErrorCard("NO REGISTERED ARTIFACTS", "Register an artifact before estimating its age.");
+                    step = 0;
+                    continue;
+                }
+                viewArtifacts();
+                registeredArtifactID = readBackRecordID("Enter Registered Artifact ID (e.g., ART001):", "ART");
+                if (registeredArtifactID == 0) { step--; continue; }
+                artifactIndex = findArtifact(registeredArtifactID);
+                if (artifactIndex == -1) {
+                    printErrorCard("ARTIFACT NOT FOUND", "No artifact matched the entered Artifact ID.");
+                    continue;
+                }
+                if (findAgeEstimateByArtifact(registeredArtifactID) != -1) {
+                    printErrorCard("AGE ESTIMATION ALREADY EXISTS", "This artifact already has an age estimation record. Use Update Age Estimate to modify it.");
+                    continue;
+                }
+                newRecord.isRegistered = true;
+                newRecord.artifactID = registeredArtifactID;
+                newRecord.artifactName = artifacts[artifactIndex].artifactName;
+            } else {
+                newRecord.isRegistered = false;
+                newRecord.artifactID = 0;
+                newRecord.artifactName = readBackText("Enter Artifact Name:");
+                if (newRecord.artifactName == "0") { step--; continue; }
             }
+            step++;
         }
-
-        newRecord.recordID =
-            formatAgeRecordID(false, nextUnregisteredArtifactID);
-
-        nextUnregisteredArtifactID++;
+        else if (step == 2) {
+            newRecord.artifactDescription = readBackText(choice == 1 ? "Enter or Confirm Artifact Description:" : "Enter Artifact Description:");
+            if (newRecord.artifactDescription == "0") { step--; continue; }
+            matches.clear();
+            if (!validateArtifactDescription(newRecord.artifactDescription, matches)) {
+                printErrorCard("INVALID ARTIFACT DESCRIPTION", "The description does not contain enough information for age estimation. Please provide a clearer description.");
+                continue;
+            }
+            applyPeriodMatches(newRecord, matches);
+            step++;
+        }
+        else if (step == 3) {
+            newRecord.referenceBasis = readBackText("Enter Historical Reference or Evidence Basis:");
+            if (newRecord.referenceBasis == "0") { step--; continue; }
+            step++;
+        }
+        else if (step == 4) {
+            newRecord.estimationNotes = readBackText("Enter Additional Estimation Notes:");
+            if (newRecord.estimationNotes == "0") { step--; continue; }
+            if (newRecord.isRegistered) {
+                newRecord.recordID = formatAgeRecordID(true, nextRegisteredAgeID++);
+                if (artifactIndex != -1) {
+                    artifacts[artifactIndex].discoveryDescription = newRecord.artifactDescription;
+                    saveArtifacts();
+                }
+            } else {
+                newRecord.recordID = formatAgeRecordID(false, nextUnregisteredArtifactID++);
+            }
+            ageRecords[ageCount++] = newRecord;
+            saveAgeEstimates();
+            printSuccessCard("AGE ESTIMATION SAVED", "The age estimation record has been successfully saved.");
+            displayAgeEstimate(ageCount - 1);
+            return;
+        }
     }
-
-    printSuccessCard(
-        "DESCRIPTION ACCEPTED",
-        "The artifact description has been accepted for age estimation."
-    );
-
-    applyPeriodMatches(newRecord, matches);
-
-    newRecord.referenceBasis =
-        readBackText("Enter Historical Reference or Evidence Basis:");
-
-    if (newRecord.referenceBasis == "0") {
-        return;
-    }
-
-    newRecord.estimationNotes =
-        readBackText("Enter Additional Estimation Notes:");
-
-    if (newRecord.estimationNotes == "0") {
-        return;
-    }
-
-    ageRecords[ageCount] = newRecord;
-    ageCount++;
-
-    saveAgeEstimates();
-
-    printSuccessCard(
-        "AGE ESTIMATION SAVED",
-        "The age estimation record has been successfully saved."
-    );
-
-    displayAgeEstimate(ageCount - 1);
 }
 
 // VIEW ALL AGE ESTIMATES
@@ -4863,140 +4707,91 @@ void searchAgeEstimate() {
 // UPDATE AGE ESTIMATION
 
 void updateAgeEstimate() {
-
-    string id = readBackText("Enter Artifact Record ID to Update:");
-
-    if (id == "0") {
-        return;
-    }
-
-    int index = findAgeEstimateByID(id);
-
-    if (index == -1) {
-        printErrorCard(
-            "AGE ESTIMATION NOT FOUND",
-            "No age estimation record matched the entered Artifact Record ID."
-        );
-        return;
-    }
-
-    AgeEstimation updatedRecord = ageRecords[index];
+    clearRememberedInputs();
+    int step = 0;
+    string id;
+    int index = -1;
+    AgeEstimation updatedRecord{};
     vector<int> matches;
 
-    printInfoCard(
-        "CURRENT ARTIFACT DESCRIPTION",
-        updatedRecord.artifactDescription
-    );
-
-    updatedRecord.artifactDescription =
-        readBackText("Enter Updated Artifact Description:");
-
-    if (updatedRecord.artifactDescription == "0") {
-        return;
-    }
-
-    while (!validateArtifactDescription(
-        updatedRecord.artifactDescription, matches)) {
-
-        printErrorCard(
-            "INVALID ARTIFACT DESCRIPTION",
-            "Please provide a valid artifact description."
-        );
-
-        updatedRecord.artifactDescription =
-            readBackText("Re-enter a Valid Artifact Description:");
-
-        if (updatedRecord.artifactDescription == "0") {
+    while (step <= 3) {
+        if (step == 0) {
+            id = readBackText("Enter Artifact Record ID to Update:");
+            if (id == "0") return;
+            index = findAgeEstimateByID(id);
+            if (index == -1) {
+                printErrorCard("AGE ESTIMATION NOT FOUND", "No age estimation record matched the entered Artifact Record ID.");
+                continue;
+            }
+            updatedRecord = ageRecords[index];
+            printInfoCard("CURRENT ARTIFACT DESCRIPTION", updatedRecord.artifactDescription);
+            step++;
+        }
+        else if (step == 1) {
+            updatedRecord.artifactDescription = readBackText("Enter Updated Artifact Description:");
+            if (updatedRecord.artifactDescription == "0") { step--; continue; }
+            matches.clear();
+            if (!validateArtifactDescription(updatedRecord.artifactDescription, matches)) {
+                printErrorCard("INVALID ARTIFACT DESCRIPTION", "Please provide a valid artifact description.");
+                continue;
+            }
+            applyPeriodMatches(updatedRecord, matches);
+            step++;
+        }
+        else if (step == 2) {
+            updatedRecord.referenceBasis = readBackText("Enter Updated Historical Reference or Evidence Basis:");
+            if (updatedRecord.referenceBasis == "0") { step--; continue; }
+            step++;
+        }
+        else if (step == 3) {
+            updatedRecord.estimationNotes = readBackText("Enter Updated Additional Estimation Notes:");
+            if (updatedRecord.estimationNotes == "0") { step--; continue; }
+            if (updatedRecord.isRegistered) {
+                int artifactIndex = findArtifact(updatedRecord.artifactID);
+                if (artifactIndex != -1) {
+                    artifacts[artifactIndex].discoveryDescription = updatedRecord.artifactDescription;
+                    saveArtifacts();
+                }
+            }
+            ageRecords[index] = updatedRecord;
+            saveAgeEstimates();
+            printSuccessCard("AGE ESTIMATION UPDATED", "The age estimation record has been successfully updated.");
+            displayAgeEstimate(index);
             return;
         }
     }
-
-    applyPeriodMatches(updatedRecord, matches);
-
-    updatedRecord.referenceBasis =
-        readBackText("Enter Updated Historical Reference or Evidence Basis:");
-
-    if (updatedRecord.referenceBasis == "0") {
-        return;
-    }
-
-    updatedRecord.estimationNotes =
-        readBackText("Enter Updated Additional Estimation Notes:");
-
-    if (updatedRecord.estimationNotes == "0") {
-        return;
-    }
-
-    // UPDATE REGISTERED ARTIFACT DESCRIPTION AS WELL
-    if (updatedRecord.isRegistered) {
-
-        int artifactIndex = findArtifact(updatedRecord.artifactID);
-
-        if (artifactIndex != -1) {
-            artifacts[artifactIndex].discoveryDescription =
-                updatedRecord.artifactDescription;
-
-            saveArtifacts();
-        }
-    }
-
-    ageRecords[index] = updatedRecord;
-    saveAgeEstimates();
-
-    printSuccessCard(
-        "AGE ESTIMATION UPDATED",
-        "The age estimation record has been successfully updated."
-    );
-
-    displayAgeEstimate(index);
 }
 
 
 // DELETE AGE ESTIMATION RECORD
 
 void deleteAgeEstimate() {
+    clearRememberedInputs();
+    while (true) {
+        string id = readBackText("Enter Artifact Record ID to Delete:");
+        if (id == "0") return;
 
-    string id = readBackText("Enter Artifact Record ID to Delete:");
+        int index = findAgeEstimateByID(id);
+        if (index == -1) {
+            printErrorCard("AGE ESTIMATION NOT FOUND", "No age estimation record matched the entered Artifact Record ID.");
+            continue;
+        }
 
-    if (id == "0") {
+        displayAgeEstimate(index);
+        char confirmation = readBackConfirmation(
+            "Are you sure you want to delete this entire age estimation record? (Y/N): ");
+        if (confirmation == 'B') continue;
+        if (confirmation == 'N') {
+            printInfoCard("DELETION CANCELLED", "The age estimation record was not deleted.");
+            return;
+        }
+
+        for (int i = index; i < ageCount - 1; ++i) ageRecords[i] = ageRecords[i + 1];
+        --ageCount;
+        saveAgeEstimates();
+        printSuccessCard("AGE ESTIMATION DELETED", "The age estimation record has been successfully deleted.");
         return;
     }
-
-    int index = findAgeEstimateByID(id);
-
-    if (index == -1) {
-        printErrorCard(
-            "AGE ESTIMATION NOT FOUND",
-            "No age estimation record matched the entered Artifact Record ID."
-        );
-        return;
-    }
-
-    displayAgeEstimate(index);
-
-    char confirmation = readBackConfirmation(
-        "Are you sure you want to delete this entire age estimation record? (Y/N): "
-    );
-
-    if (confirmation == 'B' || confirmation == 'N') {
-        printInfoCard(
-            "DELETION CANCELLED",
-            "The age estimation record was not deleted."
-        );
-        return;
-    }
-
-    for (int i = index; i < ageCount - 1; i++) {
-        ageRecords[i] = ageRecords[i + 1];
-    }
-
-    ageCount--;
-    saveAgeEstimates();
-
-    printSuccessCard(
-        "AGE ESTIMATION DELETED",
-        "The age estimation record has been successfully deleted."
-    );
 }
 
 
@@ -5009,7 +4804,7 @@ void saveAgeEstimates() {
     return;
   }
 
-  file << nextUnregisteredArtifactID << "\n";
+  file << nextRegisteredAgeID << "|" << nextUnregisteredArtifactID << "\n";
 
   for (int i = 0; i < ageCount; i++) {
     AgeEstimation record = ageRecords[i];
@@ -5044,14 +4839,18 @@ void loadAgeEstimates() {
 
   string line;
   ageCount = 0;
+  nextRegisteredAgeID = 1;
   nextUnregisteredArtifactID = 1;
 
-  // LOAD NEXT UNREGISTERED ID
+  // Read both counters in the new format; retain compatibility with the old
+  // file, which stored only the unregistered counter.
   if (getline(file, line)) {
-    try {
-      nextUnregisteredArtifactID = stoi(line);
-    } catch (...) {
-      nextUnregisteredArtifactID = 1;
+    size_t separator = line.find('|');
+    if (separator != string::npos) {
+      try { nextRegisteredAgeID = max(1, stoi(line.substr(0, separator))); } catch (...) {}
+      try { nextUnregisteredArtifactID = max(1, stoi(line.substr(separator + 1))); } catch (...) {}
+    } else {
+      try { nextUnregisteredArtifactID = max(1, stoi(line)); } catch (...) {}
     }
   }
 
@@ -5117,18 +4916,23 @@ void loadAgeEstimates() {
     ageRecords[ageCount] = record;
     ageCount++;
 
-    // RECOVER THE NEXT UNREGISTERED ID
-    if (!record.isRegistered &&
-        record.recordID.rfind("UNR-", 0) == 0) {
+    // Recover counters from existing IDs so deleted IDs are not reused.
+    if (record.recordID.rfind("AGE", 0) == 0) {
+      try {
+        int savedID = stoi(record.recordID.substr(3));
+        nextRegisteredAgeID = max(nextRegisteredAgeID, savedID + 1);
+      } catch (...) {}
+    } else if (record.recordID.rfind("UNAGE", 0) == 0) {
+      try {
+        int savedID = stoi(record.recordID.substr(5));
+        nextUnregisteredArtifactID = max(nextUnregisteredArtifactID, savedID + 1);
+      } catch (...) {}
+    } else if (record.recordID.rfind("UNR-", 0) == 0) {
+      // Migrate legacy unregistered IDs without changing the existing record.
       try {
         int savedID = stoi(record.recordID.substr(4));
-
-        if (savedID >= nextUnregisteredArtifactID) {
-          nextUnregisteredArtifactID = savedID + 1;
-        }
-      } catch (...) {
-        // Ignore malformed unregistered IDs.
-      }
+        nextUnregisteredArtifactID = max(nextUnregisteredArtifactID, savedID + 1);
+      } catch (...) {}
     }
   }
 
@@ -5155,7 +4959,7 @@ void ExcavationTeamManagement() {
             }
         );
 
-        choice = readValidatedInteger("Enter your choice: ");
+        choice = readValidatedInteger("Enter your choice: ", 1, 6);
 
         switch (choice) {
 
@@ -5198,6 +5002,7 @@ void ExcavationTeamManagement() {
 
 
 void registerTeamMember() {
+    clearRememberedInputs();
 
     ExcavationTeam member{};
 
@@ -5278,7 +5083,7 @@ void registerTeamMember() {
                 continue;
             }
 
-            member.teamMemberID = string("TM") +
+            member.teamMemberID = string("TEM") +
                 (nextTeamID < 10 ? "00" :
                  nextTeamID < 100 ? "0" : "") +
                 to_string(nextTeamID);
@@ -5376,6 +5181,7 @@ void searchTeamMember() {
 
 // UPDATE TEAM MEMBERS
 void updateTeamMember() {
+    clearRememberedInputs();
 
     printDynamicSection(
         "UPDATE TEAM MEMBER",
@@ -5521,6 +5327,7 @@ void updateTeamMember() {
 
 // DELETE TEAM MEMBERS
 void deleteTeamMember() {
+    clearRememberedInputs();
 
     while (true) {
 
@@ -5603,7 +5410,7 @@ void preservationMenu() {
             }
         );
 
-        choice = readValidatedInteger("Enter your choice: ");
+        choice = readValidatedInteger("Enter your choice: ", 1, 6);
 
         switch (choice) {
 
@@ -5647,6 +5454,7 @@ void preservationMenu() {
 // ADD PRESERVATION RECORD
 
 void addPreservationRecord() {
+    clearRememberedInputs();
 
     if (artifactCount == 0) {
 
@@ -5691,7 +5499,7 @@ void addPreservationRecord() {
 
             viewArtifacts();
 
-            int artifactID = readBackInteger("Enter Artifact ID:");
+            int artifactID = readBackRecordID("Enter Artifact ID (e.g., ART001):", "ART");
 
             if (artifactID == 0) {
                 return;
@@ -5870,10 +5678,10 @@ void displayPreservationRecord(int index) {
         "PRESERVATION RECORD DETAILS",
         {
             "Preservation ID: " +
-                to_string(preservationRecords[index].preservationID),
+                formatRecordID("PRS", preservationRecords[index].preservationID),
 
             "Artifact ID: " +
-                to_string(preservationRecords[index].artifactID),
+                formatRecordID("ART", preservationRecords[index].artifactID),
 
             "Artifact Name: " + artifactName,
 
@@ -5912,8 +5720,8 @@ void viewPreservationRecords() {
         int artifactIndex = findArtifact(preservationRecords[i].artifactID);
         string artifactName = artifactIndex == -1 ? "Unknown or unavailable" : artifacts[artifactIndex].artifactName;
         details.push_back("PRESERVATION RECORD " + to_string(i + 1));
-        details.push_back("Preservation ID: " + to_string(preservationRecords[i].preservationID));
-        details.push_back("Artifact ID: " + to_string(preservationRecords[i].artifactID));
+        details.push_back("Preservation ID: " + formatRecordID("PRS", preservationRecords[i].preservationID));
+        details.push_back("Artifact ID: " + formatRecordID("ART", preservationRecords[i].artifactID));
         details.push_back("Artifact Name: " + artifactName);
         details.push_back("Preservation Activity: " + preservationRecords[i].preservationActivity);
         details.push_back("Preservation Method: " + preservationRecords[i].preservationMethod);
@@ -5944,7 +5752,7 @@ int findPreservationRecord(int id) {
 
 void searchPreservationRecord() {
 
-    int id = readBackInteger("Enter Preservation ID to Search:");
+    int id = readBackRecordID("Enter Preservation ID to Search (e.g., PRS001):", "PRS");
 
     if (id == 0) {
         return;
@@ -5969,6 +5777,7 @@ void searchPreservationRecord() {
 // UPDATE PRESERVATION RECORD
 
 void updatePreservationRecord() {
+    clearRememberedInputs();
 
     printDynamicSection(
         "UPDATE PRESERVATION RECORD",
@@ -5988,7 +5797,7 @@ void updatePreservationRecord() {
 
         if (step == 0) {
 
-            id = readBackInteger("Enter Preservation ID to Update:");
+            id = readBackRecordID("Enter Preservation ID to Update (e.g., PRS001):", "PRS");
 
             if (id == 0) {
                 return;
@@ -6139,10 +5948,11 @@ void updatePreservationRecord() {
 // DELETE PRESERVATION RECORD
 
 void deletePreservationRecord() {
+    clearRememberedInputs();
 
     while (true) {
 
-        int id = readBackInteger("Enter Preservation ID to Delete:");
+        int id = readBackRecordID("Enter Preservation ID to Delete (e.g., PRS001):", "PRS");
 
         if (id == 0) {
             return;
@@ -6164,10 +5974,10 @@ void deletePreservationRecord() {
             "PRESERVATION RECORD SELECTED FOR DELETION",
             {
                 "Preservation ID: " +
-                    to_string(preservationRecords[index].preservationID),
+                    formatRecordID("PRS", preservationRecords[index].preservationID),
 
                 "Artifact ID: " +
-                    to_string(preservationRecords[index].artifactID),
+                    formatRecordID("ART", preservationRecords[index].artifactID),
 
                 "Preservation Activity: " +
                     preservationRecords[index].preservationActivity,
@@ -6243,7 +6053,7 @@ void restorationMuseumMenu() {
             }
         );
 
-        choice = readValidatedInteger("Enter your choice: ");
+        choice = readValidatedInteger("Enter your choice: ", 1, 9);
 
         switch (choice) {
 
@@ -6299,6 +6109,7 @@ void restorationMuseumMenu() {
 // REGISTER FACILITY OR MUSEUM
 
 void registerFacility() {
+    clearRememberedInputs();
 
     if (facilityCount >= MAX_FACILITIES) {
 
@@ -6460,7 +6271,7 @@ void displayFacility(int index) {
         "FACILITY AND MUSEUM DETAILS",
         {
             "Facility ID: " +
-                to_string(facilities[index].facilityID),
+                formatRecordID("FAC", facilities[index].facilityID),
 
             "Institution Name: " +
                 facilities[index].facilityName,
@@ -6495,7 +6306,7 @@ void viewFacilities() {
     for (int i = 0; i < facilityCount; ++i) {
         if (i > 0) details.push_back("----------------------------------------");
         details.push_back("FACILITY " + to_string(i + 1));
-        details.push_back("Facility ID: " + to_string(facilities[i].facilityID));
+        details.push_back("Facility ID: " + formatRecordID("FAC", facilities[i].facilityID));
         details.push_back("Institution Name: " + facilities[i].facilityName);
         details.push_back("Institution Type: " + facilities[i].facilityType);
         details.push_back("Location: " + facilities[i].location);
@@ -6525,7 +6336,7 @@ int findFacility(int id) {
 
 void searchFacility() {
 
-    int id = readBackInteger("Enter Facility ID to Search:");
+    int id = readBackRecordID("Enter Facility ID to Search (e.g., FAC001):", "FAC");
 
     if (id == 0) {
         return;
@@ -6550,6 +6361,7 @@ void searchFacility() {
 // UPDATE FACILITY INFORMATION
 
 void updateFacility() {
+    clearRememberedInputs();
 
     printDynamicSection(
         "UPDATE FACILITY INFORMATION",
@@ -6569,7 +6381,7 @@ void updateFacility() {
 
         if (step == 0) {
 
-            id = readBackInteger("Enter Facility ID to Update:");
+            id = readBackRecordID("Enter Facility ID to Update (e.g., FAC001):", "FAC");
 
             if (id == 0) {
                 return;
@@ -6679,10 +6491,11 @@ void updateFacility() {
 // DELETE FACILITY RECORD
 
 void deleteFacility() {
+    clearRememberedInputs();
 
     while (true) {
 
-        int id = readBackInteger("Enter Facility ID to Delete:");
+        int id = readBackRecordID("Enter Facility ID to Delete (e.g., FAC001):", "FAC");
 
         if (id == 0) {
             return;
@@ -6725,7 +6538,7 @@ void deleteFacility() {
             "FACILITY SELECTED FOR DELETION",
             {
                 "Facility ID: " +
-                    to_string(facilities[index].facilityID),
+                    formatRecordID("FAC", facilities[index].facilityID),
 
                 "Institution Name: " +
                     facilities[index].facilityName,
@@ -6778,6 +6591,7 @@ void deleteFacility() {
 // RECORD ARTIFACT TRANSFER
 
 void recordArtifactTransfer() {
+    clearRememberedInputs();
 
     if (artifactCount == 0) {
 
@@ -6835,7 +6649,7 @@ void recordArtifactTransfer() {
             viewArtifacts();
 
             newTransfer.artifactID =
-                readBackInteger("Enter Artifact ID:");
+                readBackRecordID("Enter Artifact ID (e.g., ART001):", "ART");
 
             if (newTransfer.artifactID == 0) {
                 return;
@@ -6872,7 +6686,7 @@ void recordArtifactTransfer() {
             viewFacilities();
 
             newTransfer.facilityID =
-                readBackInteger("Enter Destination Facility ID:");
+                readBackRecordID("Enter Destination Facility ID (e.g., FAC001):", "FAC");
 
             if (newTransfer.facilityID == 0) {
                 step--;
@@ -7023,15 +6837,15 @@ void displayArtifactTransfer(int index) {
         "ARTIFACT TRANSFER DETAILS",
         {
             "Transfer ID: " +
-                to_string(transfers[index].transferID),
+                formatRecordID("TRF", transfers[index].transferID),
 
             "Artifact ID: " +
-                to_string(transfers[index].artifactID),
+                formatRecordID("ART", transfers[index].artifactID),
 
             "Artifact Name: " + artifactName,
 
             "Destination Facility ID: " +
-                to_string(transfers[index].facilityID),
+                formatRecordID("FAC", transfers[index].facilityID),
 
             "Destination Institution: " + institutionName,
 
@@ -7066,10 +6880,10 @@ void viewArtifactTransfers() {
         string institutionName = facilityIndex == -1 ? "Unknown or unavailable" : facilities[facilityIndex].facilityName;
         string institutionType = facilityIndex == -1 ? "Unknown or unavailable" : facilities[facilityIndex].facilityType;
         details.push_back("TRANSFER " + to_string(i + 1));
-        details.push_back("Transfer ID: " + to_string(transfers[i].transferID));
-        details.push_back("Artifact ID: " + to_string(transfers[i].artifactID));
+        details.push_back("Transfer ID: " + formatRecordID("TRF", transfers[i].transferID));
+        details.push_back("Artifact ID: " + formatRecordID("ART", transfers[i].artifactID));
         details.push_back("Artifact Name: " + artifactName);
-        details.push_back("Destination Facility ID: " + to_string(transfers[i].facilityID));
+        details.push_back("Destination Facility ID: " + formatRecordID("FAC", transfers[i].facilityID));
         details.push_back("Destination Institution: " + institutionName);
         details.push_back("Institution Type: " + institutionType);
         details.push_back("Transfer Date: " + transfers[i].transferDate);
@@ -7098,7 +6912,7 @@ int findArtifactTransfer(int id) {
 
 void searchArtifactTransfer() {
 
-    int id = readBackInteger("Enter Transfer ID to Search:");
+    int id = readBackRecordID("Enter Transfer ID to Search (e.g., TRF001):", "TRF");
 
     if (id == 0) {
         return;
@@ -7141,7 +6955,7 @@ void reportsMenu() {
             }
         );
 
-        choice = readValidatedInteger("Enter your choice: ");
+        choice = readValidatedInteger("Enter your choice: ", 1, 5);
 
         switch (choice) {
 
@@ -7217,8 +7031,8 @@ void generateActivityReport() {
         int artifactIndex = findArtifact(preservationRecords[i].artifactID);
         string artifactName = artifactIndex == -1 ? "Unknown or unavailable" : artifacts[artifactIndex].artifactName;
         details.push_back("----------------------------------------");
-        details.push_back("Preservation ID: " + to_string(preservationRecords[i].preservationID));
-        details.push_back("Artifact: " + artifactName + " (ID " + to_string(preservationRecords[i].artifactID) + ")");
+        details.push_back("Preservation ID: " + formatRecordID("PRS", preservationRecords[i].preservationID));
+        details.push_back("Artifact: " + artifactName + " (ID " + formatRecordID("ART", preservationRecords[i].artifactID) + ")");
         details.push_back("Activity: " + preservationRecords[i].preservationActivity);
         details.push_back("Method: " + preservationRecords[i].preservationMethod);
         details.push_back("Responsible Person: " + preservationRecords[i].responsiblePerson);
@@ -7233,9 +7047,9 @@ void generateActivityReport() {
         string artifactName = artifactIndex == -1 ? "Unknown or unavailable" : artifacts[artifactIndex].artifactName;
         string facilityName = facilityIndex == -1 ? "Unknown or unavailable" : facilities[facilityIndex].facilityName;
         details.push_back("----------------------------------------");
-        details.push_back("Transfer ID: " + to_string(transfers[i].transferID));
-        details.push_back("Artifact: " + artifactName + " (ID " + to_string(transfers[i].artifactID) + ")");
-        details.push_back("Destination: " + facilityName + " (ID " + to_string(transfers[i].facilityID) + ")");
+        details.push_back("Transfer ID: " + formatRecordID("TRF", transfers[i].transferID));
+        details.push_back("Artifact: " + artifactName + " (ID " + formatRecordID("ART", transfers[i].artifactID) + ")");
+        details.push_back("Destination: " + facilityName + " (ID " + formatRecordID("FAC", transfers[i].facilityID) + ")");
         details.push_back("Transfer Date: " + transfers[i].transferDate);
         details.push_back("Purpose: " + transfers[i].transferPurpose);
         details.push_back("Status: " + transfers[i].transferStatus);
